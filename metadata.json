@@ -1,0 +1,6 @@
+{
+  "name": "NEXUS VIDEO",
+  "description": "Glassmorphic Android video player supporting MP4 and M3U8 streams with Media3 ExoPlayer, offline downloads, gesture controls, and variable playback speed.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

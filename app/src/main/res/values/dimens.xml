@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="main_scroll_padding_top">16dp</dimen>
+    <dimen name="main_scroll_padding_bottom">96dp</dimen>
+    <dimen name="main_scroll_padding_horizontal">18dp</dimen>
+</resources>

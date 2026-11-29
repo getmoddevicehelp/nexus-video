@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Core Obsidian & Aurora Palette -->
+    <color name="nexus_bg_void">#060913</color>
+    <color name="nexus_bg_surface">#11182E</color>
+
+    <!-- Luminous Accents -->
+    <color name="nexus_cyan">#22D3EE</color>
+    <color name="nexus_violet">#8B5CF6</color>
+    <color name="nexus_emerald">#10B981</color>
+    <color name="nexus_amber">#F59E0B</color>
+    <color name="nexus_rose">#FB7185</color>
+
+    <!-- Frosted Glass Surfaces & Specular Strokes -->
+    <color name="glass_elevated_start">#CC1A2546</color>
+    <color name="glass_elevated_end">#99111932</color>
+    <color name="glass_input_fill">#99070B16</color>
+    <color name="glass_pill_fill">#A616203C</color>
+    <color name="glass_hud_fill">#CC0B1020</color>
+    <color name="glass_stroke_subtle">#2BFFFFFF</color>
+    <color name="glass_stroke_cyan">#5922D3EE</color>
+    <color name="glass_ripple">#3322D3EE</color>
+
+    <!-- Typography -->
+    <color name="text_primary">#F8FAFC</color>
+    <color name="text_secondary">#94A3B8</color>
+    <color name="text_muted">#64748B</color>
+    <color name="text_on_accent">#04101B</color>
+
+    <!-- Badge Tints -->
+    <color name="badge_hls_fill">#298B5CF6</color>
+    <color name="badge_hls_stroke">#668B5CF6</color>
+    <color name="badge_mp4_fill">#2922D3EE</color>
+    <color name="badge_mp4_stroke">#6622D3EE</color>
+    <color name="badge_offline_fill">#2910B981</color>
+    <color name="badge_offline_stroke">#6610B981</color>
+
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>
