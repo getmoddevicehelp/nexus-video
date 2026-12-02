@@ -1,0 +1,103 @@
+TASK: Print Exact Content of .github/workflows/build_apk.yml
+
+STATUS: PASS
+
+CHANGES:
+- None (read-only inspection of `.github/workflows/build_apk.yml`, 77 lines / 2,542 bytes).
+
+TEST RESULTS:
+- File Verification: PASS (verified against HEAD commit `58e649e8d7bf3b600eebc50cf7f7a4ef21506036`).
+
+BUILD:
+- No build executed in this turn; existing signed release APK remains at `app/build/outputs/apk/release/app-release.apk` (4,177,607 bytes, SHA-256: `57ae12202d0e8198fdf8afb53fe0c4bf9aecf30555195601c7bb96f24fc9d064`).
+
+GITHUB:
+- Local Commit: `58e649e8d7bf3b600eebc50cf7f7a4ef21506036` on `main`.
+- Remote Push (https://github.com/getmoddevicehelp/nexus-video): NOT PUSHED / BLOCKED (no GitHub credentials configured in this container).
+
+REMAINING:
+- Push local `main` branch to GitHub from an authenticated environment to trigger `.github/workflows/build_apk.yml`.
+
+NEXT ACTION:
+- Copy `.github/workflows/build_apk.yml` from EVIDENCE below or push branch `main` to `https://github.com/getmoddevicehelp/nexus-video`.
+
+EVIDENCE:
+Exact content of `.github/workflows/build_apk.yml`:
+```yaml
+name: Build NEXUS VIDEO Release APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-release-apk:
+    name: Assemble Release APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: wrapper
+
+      - name: Configure release signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          SECRET_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          SECRET_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          KEYSTORE_PATH="${{ github.workspace }}/my-upload-key.jks"
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$SECRET_STORE_PASSWORD" ] && [ -n "$SECRET_KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+            echo "STORE_PASSWORD=$SECRET_STORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$SECRET_KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "::notice::Using configured repository release signing keystore."
+          else
+            EPHEMERAL_PASS="$(openssl rand -hex 16)"
+            echo "::add-mask::$EPHEMERAL_PASS"
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE_PATH" \
+              -storetype PKCS12 \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 365 \
+              -alias upload \
+              -storepass "$EPHEMERAL_PASS" \
+              -keypass "$EPHEMERAL_PASS" \
+              -dname "CN=NEXUS VIDEO CI, O=GETMODDEVICE, C=US"
+            echo "STORE_PASSWORD=$EPHEMERAL_PASS" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$EPHEMERAL_PASS" >> "$GITHUB_ENV"
+            echo "::notice::Repository signing secrets not set; generated ephemeral CI signing keystore for test APK packaging."
+          fi
+
+      - name: Build Release APK
+        run: |
+          if [ -x "./gradlew" ]; then
+            ./gradlew assembleRelease --no-daemon
+          else
+            gradle assembleRelease --no-daemon
+          fi
+
+      - name: Upload Release APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXUS-VIDEO-Release-APK
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+```
