@@ -43,7 +43,7 @@ android {
   buildTypes {
     release {
       isDebuggable = false
-      isCrunchPngs = false
+      isCrunchPngs = true
       isMinifyEnabled = true
       isShrinkResources = true
       ndk {
