@@ -95,12 +95,15 @@ jobs:
             echo "::warning::APK is below 3 MiB; confirm all features are included."
           fi
 
-      - name: Remove temporary signing keystore
+      - name: Remove temporary signing keystore and workspace PKCS12 files
         if: always()
+        shell: bash
         run: |
+          set -euo pipefail
           if [ -n "${KEYSTORE_PATH:-}" ]; then
             rm -f -- "$KEYSTORE_PATH"
           fi
+          find "$GITHUB_WORKSPACE" -maxdepth 1 -type f -name '*.p12' -delete
 
       - name: Upload Release APK Artifact
         if: success()
