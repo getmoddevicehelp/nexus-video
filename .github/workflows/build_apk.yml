@@ -32,63 +32,81 @@ jobs:
         with:
           gradle-version: wrapper
 
-      - name: Configure release signing keystore
+      - name: Configure permanent release signing keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           SECRET_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           SECRET_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          KEYSTORE_PATH="${{ github.workspace }}/my-upload-key.jks"
-          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$SECRET_STORE_PASSWORD" ] && [ -n "$SECRET_KEY_PASSWORD" ]; then
-            echo "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
-            echo "STORE_PASSWORD=$SECRET_STORE_PASSWORD" >> "$GITHUB_ENV"
-            echo "KEY_PASSWORD=$SECRET_KEY_PASSWORD" >> "$GITHUB_ENV"
-          else
-            EPHEMERAL_PASS="$(openssl rand -hex 16)"
-            echo "::add-mask::$EPHEMERAL_PASS"
-            keytool -genkeypair -v -keystore "$KEYSTORE_PATH" -storetype PKCS12 -keyalg RSA -keysize 2048 -validity 365 -alias upload -storepass "$EPHEMERAL_PASS" -keypass "$EPHEMERAL_PASS" -dname "CN=NEXUS VIDEO CI, O=GETMODDEVICE, C=US"
-            echo "STORE_PASSWORD=$EPHEMERAL_PASS" >> "$GITHUB_ENV"
-            echo "KEY_PASSWORD=$EPHEMERAL_PASS" >> "$GITHUB_ENV"
+          set -euo pipefail
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$SECRET_STORE_PASSWORD" ] || [ -z "$SECRET_KEY_PASSWORD" ]; then
+            echo "::error::Missing required release signing secrets. Configure KEYSTORE_BASE64, STORE_PASSWORD, and KEY_PASSWORD."
+            exit 1
           fi
+          umask 077
+          KEYSTORE_PATH="$RUNNER_TEMP/nexusvideo-release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          if [ ! -s "$KEYSTORE_PATH" ]; then
+            echo "::error::Decoded keystore is empty."
+            exit 1
+          fi
+          keytool -list -keystore "$KEYSTORE_PATH" -storepass "$SECRET_STORE_PASSWORD" -alias upload >/dev/null
+          {
+            echo "KEYSTORE_PATH=$KEYSTORE_PATH"
+            echo "STORE_PASSWORD=$SECRET_STORE_PASSWORD"
+            echo "KEY_PASSWORD=$SECRET_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
 
       - name: Run unit tests
-        run: |
-          if [ -x "./gradlew" ]; then
-            ./gradlew test --no-daemon
-          else
-            gradle test --no-daemon
-          fi
+        run: ./gradlew test --no-daemon
 
       - name: Build Release APK
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Verify APK signature, application ID, and size
+        shell: bash
         run: |
-          if [ -x "./gradlew" ]; then
-            ./gradlew assembleRelease --no-daemon
-          else
-            gradle assembleRelease --no-daemon
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          if [ ! -f "$APK" ]; then
+            echo "::error::Release APK was not generated."
+            exit 1
+          fi
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          if [ -z "$BUILD_TOOLS" ] || [ ! -x "$BUILD_TOOLS/apksigner" ] || [ ! -x "$BUILD_TOOLS/aapt2" ]; then
+            echo "::error::Android build tools apksigner/aapt2 were not found."
+            exit 1
+          fi
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
+          PACKAGE_ID="$("$BUILD_TOOLS/aapt2" dump badging "$APK" | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n 1)"
+          if [ "$PACKAGE_ID" != "com.getmoddevicehelp.nexusvideo" ]; then
+            echo "::error::Unexpected application ID: $PACKAGE_ID"
+            exit 1
+          fi
+          SIZE="$(stat -c%s "$APK")"
+          SIZE_MIB="$(awk "BEGIN { printf \"%.2f\", $SIZE / 1048576 }")"
+          echo "Verified APK size: ${SIZE_MIB} MiB (${SIZE} bytes)"
+          if [ "$SIZE" -gt $((5 * 1024 * 1024)) ]; then
+            echo "::error::APK exceeds the 5 MiB maximum."
+            exit 1
+          fi
+          if [ "$SIZE" -lt $((3 * 1024 * 1024)) ]; then
+            echo "::warning::APK is below 3 MiB; confirm all features are included."
+          fi
+
+      - name: Remove temporary signing keystore
+        if: always()
+        run: |
+          if [ -n "${KEYSTORE_PATH:-}" ]; then
+            rm -f -- "$KEYSTORE_PATH"
           fi
 
       - name: Upload Release APK Artifact
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: NEXUS-VIDEO-Release-APK
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
-
-      - name: Verify APK size target (3–5 MB)
-        run: |
-          APK="app/build/outputs/apk/release/app-release.apk"
-          if [ ! -f "$APK" ]; then
-            echo "::error::Release APK was not generated."
-            exit 1
-          fi
-          SIZE=$(stat -c%s "$APK")
-          SIZE_MB=$(awk "BEGIN { printf \"%.2f\", $SIZE / 1048576 }")
-          echo "Release APK size: ${SIZE_MB} MB (${SIZE} bytes)"
-          if [ "$SIZE" -gt $((5 * 1024 * 1024)) ]; then
-            echo "::error::APK exceeds the 5 MB target. Keep all features and optimize R8/resources before release."
-            exit 1
-          fi
-          if [ "$SIZE" -lt $((3 * 1024 * 1024)) ]; then
-            echo "::warning::APK is below 3 MB; this is not a failure if all features are intact."
-          fi
