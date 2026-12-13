@@ -76,7 +76,6 @@ jobs:
           retention-days: 30
 
       - name: Verify APK size target (3–5 MB)
-        if: always()
         run: |
           APK="app/build/outputs/apk/release/app-release.apk"
           if [ ! -f "$APK" ]; then
