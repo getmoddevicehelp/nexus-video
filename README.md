@@ -8,7 +8,7 @@ Premium native Android video player built with Kotlin, XML layouts and AndroidX 
 - Minimum Android version: Android 8.0 (API 26)
 - UI: Native Android Views and XML (ViewBinding)
 - Playback: Media3 ExoPlayer with HLS support
-- Local library: MediaStore video discovery, Android Photo Picker and Storage Access Framework folder selection
+- Local library: permission-on-demand MediaStore video discovery, Android Photo Picker and Storage Access Framework folder selection
 - Data: Room and Kotlin Coroutines
 - Release optimization: R8 and resource shrinking
 
@@ -30,7 +30,7 @@ Configure the repository Actions secrets `KEYSTORE_BASE64`, `STORE_PASSWORD`, an
 
 ## Local video access
 
-The app requests video-library access when the Local Videos tab is opened. Users can alternatively choose individual videos with the Android Photo Picker or grant access to a folder through the Storage Access Framework.
+The app does not request media-library permission at launch. It requests video access only when the user opens the Local Videos tab. Users can alternatively choose individual videos with the Android Photo Picker or grant access to a folder through the Storage Access Framework.
 
 ## Verification status
 
