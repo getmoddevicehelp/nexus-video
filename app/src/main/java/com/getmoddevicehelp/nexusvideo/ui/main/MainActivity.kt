@@ -63,6 +63,18 @@ class MainActivity : AppCompatActivity() {
     private lateinit var downloadsAdapter: DownloadsAdapter
 
     private var pendingDownload: Triple<String, String, StreamFormat>? = null
+    private var mediaPermissionRequestInFlight = false
+
+    private val mediaPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        mediaPermissionRequestInFlight = false
+        if (hasMediaReadPermission()) {
+            loadMediaStoreVideos()
+        } else {
+            showMessage("Allow video access to scan your library, or pick a video/folder manually.")
+        }
+    }
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
