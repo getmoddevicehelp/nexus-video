@@ -123,7 +123,6 @@ class MainActivity : AppCompatActivity() {
         setupLists()
         setupInteractions()
         observeViewModel()
-        loadMediaStoreVideos()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
