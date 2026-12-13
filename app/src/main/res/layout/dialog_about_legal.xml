@@ -8,13 +8,11 @@
     android:orientation="vertical"
     android:padding="20dp">
 
-    <!-- Header Row -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal">
-
         <com.google.android.material.imageview.ShapeableImageView
             android:layout_width="44dp"
             android:layout_height="44dp"
@@ -22,14 +20,12 @@
             android:scaleType="centerCrop"
             android:src="@drawable/ic_nexus_logo"
             app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Medium" />
-
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
             android:layout_weight="1"
             android:orientation="vertical">
-
             <TextView
                 android:id="@+id/tvAboutAppTitle"
                 android:layout_width="wrap_content"
@@ -39,7 +35,6 @@
                 android:textColor="@color/text_primary"
                 android:textSize="18sp"
                 android:textStyle="bold" />
-
             <TextView
                 android:id="@+id/tvAboutVersion"
                 android:layout_width="wrap_content"
@@ -50,7 +45,6 @@
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
-
         <ImageButton
             android:id="@+id/btnAboutClose"
             android:layout_width="48dp"
@@ -62,15 +56,56 @@
             app:tint="@color/text_secondary" />
     </LinearLayout>
 
-    <!-- Engineering Credit & Copyright Card -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
         android:background="@drawable/bg_glass_card"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="16dp">
+        <ImageView
+            android:layout_width="76dp"
+            android:layout_height="76dp"
+            android:contentDescription="@string/about_brand_logo_desc"
+            android:src="@drawable/ic_launcher_foreground" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:letterSpacing="0.18"
+            android:text="@string/about_brand_getmod"
+            android:textColor="#FFCFD8DC"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:background="@drawable/bg_glass_pill"
+            android:letterSpacing="0.28"
+            android:paddingHorizontal="22dp"
+            android:paddingVertical="5dp"
+            android:text="@string/about_brand_device"
+            android:textColor="#FF00E676"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="@string/about_brand_owner"
+            android:textColor="@color/text_primary"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_glass_card"
         android:orientation="vertical"
         android:padding="14dp">
-
         <TextView
             android:id="@+id/tvAboutDeveloperCredit"
             android:layout_width="match_parent"
@@ -79,7 +114,6 @@
             android:textColor="@color/text_primary"
             android:textSize="13sp"
             android:textStyle="bold" />
-
         <TextView
             android:id="@+id/tvAboutCopyright"
             android:layout_width="match_parent"
@@ -90,7 +124,6 @@
             android:textSize="12sp" />
     </LinearLayout>
 
-    <!-- Interactive Support Email Action -->
     <LinearLayout
         android:id="@+id/btnContactSupport"
         android:layout_width="match_parent"
@@ -102,14 +135,12 @@
         android:gravity="center"
         android:orientation="horizontal"
         android:paddingHorizontal="14dp">
-
         <ImageView
             android:layout_width="18dp"
             android:layout_height="18dp"
             android:contentDescription="@null"
             android:src="@drawable/ic_link"
             app:tint="@color/white" />
-
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -120,14 +151,12 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Segmented Legal Document Switcher -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
         android:baselineAligned="false"
         android:orientation="horizontal">
-
         <TextView
             android:id="@+id/tabPrivacyPolicy"
             android:layout_width="0dp"
@@ -141,7 +170,6 @@
             android:textColor="@color/nexus_cyan"
             android:textSize="12sp"
             android:textStyle="bold" />
-
         <TextView
             android:id="@+id/tabMitLicense"
             android:layout_width="0dp"
@@ -158,7 +186,6 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Offline Scrollable Legal Text Container -->
     <ScrollView
         android:id="@+id/scrollLegalDocument"
         android:layout_width="match_parent"
@@ -167,7 +194,6 @@
         android:background="@drawable/bg_glass_input"
         android:fadeScrollbars="false"
         android:padding="14dp">
-
         <TextView
             android:id="@+id/tvLegalDocumentBody"
             android:layout_width="match_parent"
