@@ -59,10 +59,10 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Run unit tests
-        run: ./gradlew test --no-daemon
+        run: gradle test --no-daemon
 
       - name: Build Release APK
-        run: ./gradlew assembleRelease --no-daemon
+        run: gradle assembleRelease --no-daemon
 
       - name: Verify APK signature, application ID, and size
         shell: bash
