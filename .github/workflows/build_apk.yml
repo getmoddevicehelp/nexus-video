@@ -62,3 +62,22 @@ jobs:
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Verify APK size target (3–5 MB)
+        if: always()
+        run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
+          if [ ! -f "$APK" ]; then
+            echo "::error::Release APK was not generated."
+            exit 1
+          fi
+          SIZE=$(stat -c%s "$APK")
+          SIZE_MB=$(awk "BEGIN { printf \"%.2f\", $SIZE / 1048576 }")
+          echo "Release APK size: ${SIZE_MB} MB (${SIZE} bytes)"
+          if [ "$SIZE" -gt $((5 * 1024 * 1024)) ]; then
+            echo "::error::APK exceeds the 5 MB target. Keep all features and optimize R8/resources before release."
+            exit 1
+          fi
+          if [ "$SIZE" -lt $((3 * 1024 * 1024)) ]; then
+            echo "::warning::APK is below 3 MB; this is not a failure if all features are intact."
+          fi
