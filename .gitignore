@@ -19,4 +19,7 @@ debug.keystore
 debug.keystore.base64
 *.jks
 *.keystore
+*.p12
+*.pfx
+*.b64
 .build-outputs/
