@@ -462,9 +462,36 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun loadMediaStoreVideos() {
+        if (!hasMediaReadPermission()) {
+            if (mediaPermissionRequestInFlight) return
+            mediaPermissionRequestInFlight = true
+            val permissions = when {
+                Build.VERSION.SDK_INT >= 34 -> arrayOf(
+                    Manifest.permission.READ_MEDIA_VIDEO,
+                    Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+                )
+                Build.VERSION.SDK_INT >= 33 -> arrayOf(Manifest.permission.READ_MEDIA_VIDEO)
+                else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+            }
+            mediaPermissionLauncher.launch(permissions)
+            return
+        }
         lifecycleScope.launch {
             val discovered = queryMediaStoreVideos()
             viewModel.setMediaStoreVideos(discovered)
+        }
+    }
+
+    private fun hasMediaReadPermission(): Boolean {
+        fun granted(permission: String): Boolean =
+            ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+
+        return when {
+            Build.VERSION.SDK_INT >= 34 ->
+                granted(Manifest.permission.READ_MEDIA_VIDEO) ||
+                    granted(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
+            Build.VERSION.SDK_INT >= 33 -> granted(Manifest.permission.READ_MEDIA_VIDEO)
+            else -> granted(Manifest.permission.READ_EXTERNAL_STORAGE)
         }
     }
 
