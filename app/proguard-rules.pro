@@ -19,9 +19,8 @@
     public static ** bind(...);
 }
 
-# Media3 / ExoPlayer reflection & dynamic instantiation rules
--keep class androidx.media3.** { *; }
--dontwarn androidx.media3.**
+# Media3 / ExoPlayer ships consumer shrinker rules. Avoid blanket keep rules so R8
+# can remove unused player modules while preserving referenced playback functionality.
 -keepclassmembers class * implements androidx.media3.exoplayer.offline.DownloadHelper$Callback {
     *;
 }
