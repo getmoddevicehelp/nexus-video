@@ -6,8 +6,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
-import java.net.URLDecoder
-import java.nio.charset.StandardCharsets
 
 data class ResolvedStream(val url: String, val format: StreamFormat, val title: String)
 
@@ -69,7 +67,6 @@ object PublicPageResolver {
     private fun clean(raw: String, base: String): String? = runCatching {
         var value = raw.trim().replace("\\/", "/").replace("&amp;", "&")
             .replace("\\u0026", "&").replace("\\u003d", "=")
-        value = URLDecoder.decode(value.replace("+", "%2B"), StandardCharsets.UTF_8.name())
         val resolved = URL(URL(base), value).toString()
         if (resolved.startsWith("https://") || resolved.startsWith("http://")) resolved else null
     }.getOrNull()
