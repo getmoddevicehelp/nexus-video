@@ -38,7 +38,8 @@ object NexusMediaEngine {
 
     private val httpFactory: DefaultHttpDataSource.Factory by lazy {
         DefaultHttpDataSource.Factory()
-            .setUserAgent("NexusVideo/1.0 (Android)")
+            // Keep the same broadly compatible Android browser UA used by the public resolver.
+            .setUserAgent("Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36")
             .setConnectTimeoutMs(15_000)
             .setReadTimeoutMs(20_000)
             .setAllowCrossProtocolRedirects(true)
