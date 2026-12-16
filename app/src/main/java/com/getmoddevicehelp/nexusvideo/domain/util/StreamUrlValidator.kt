@@ -72,6 +72,10 @@ object StreamUrlValidator {
 
             lowerPath.endsWith(".mpd") || lowerUrl.contains(".mpd?") || lowerUrl.contains(".mpd&") -> StreamFormat.DASH_MPD
 
+            lowerPath.endsWith(".webm") ||
+                lowerUrl.contains(".webm?") ||
+                lowerUrl.contains(".webm&") -> StreamFormat.WEBM
+
             lowerPath.endsWith(".mp4") ||
                 lowerUrl.contains(".mp4?") ||
                 lowerUrl.contains(".mp4&") ||
@@ -96,6 +100,7 @@ object StreamUrlValidator {
         return when (format) {
             StreamFormat.HLS_M3U8 -> "$host (HLS)"
             StreamFormat.MP4 -> "$host (MP4)"
+            StreamFormat.WEBM -> "$host (WebM)"
             StreamFormat.DASH_MPD -> "$host (DASH)"
             StreamFormat.STREAM -> host
         }
