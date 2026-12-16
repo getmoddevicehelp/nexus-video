@@ -60,7 +60,6 @@ sealed interface MainEffect {
         val format: StreamFormat
     ) : MainEffect
 
-    data class OpenWebPage(val url: String, val title: String) : MainEffect
     data class ShowMessage(val message: String) : MainEffect
     data class RequestDownload(
         val url: String,
@@ -368,6 +367,12 @@ class MainViewModel(
         when (val result = StreamUrlValidator.normalizeAndValidate(urlInput.value)) {
             is StreamValidationResult.Valid -> {
                 inputError.value = null
+                if (isFacebookVideoPage(result.url)) {
+                    viewModelScope.launch {
+                        _effects.emit(MainEffect.ShowMessage("Facebook share pages are not direct media files. WebView playback is disabled; use a direct MP4/HLS media URL for native NEXUS playback."))
+                    }
+                    return
+                }
                 viewModelScope.launch {
                     repository.recordStreamPlayback(result.url, result.title, result.format)
                     _effects.emit(MainEffect.RequestDownload(result.url, result.title, result.format))
@@ -417,7 +422,7 @@ class MainViewModel(
     private fun playValidatedStream(url: String, title: String, format: StreamFormat) {
         viewModelScope.launch {
             if (isFacebookVideoPage(url)) {
-                _effects.emit(MainEffect.OpenWebPage(url, title))
+                _effects.emit(MainEffect.ShowMessage("Facebook share pages are not direct media files. WebView playback is disabled; use a direct MP4/HLS media URL for native NEXUS playback."))
                 return@launch
             }
             repository.recordStreamPlayback(url, title, format)
