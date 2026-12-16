@@ -51,9 +51,11 @@ class ExpandableGlassSidebar @JvmOverloads constructor(
             adapter = folderAdapter
         }
 
-        binding.btnSidebarHeader.setOnClickListener {
-            toggleExpanded()
+        binding.btnSidebarHeader.apply {
+            contentDescription = context.getString(R.string.cd_sidebar_toggle)
+            setOnClickListener { toggleExpanded() }
         }
+        renderExpandedState(animate = false)
 
         binding.btnSidebarAddFolder.setOnClickListener {
             onAddFolderListener?.invoke()
@@ -117,9 +119,23 @@ class ExpandableGlassSidebar @JvmOverloads constructor(
     }
 
     private fun toggleExpanded() {
-        TransitionManager.beginDelayedTransition(binding.sidebarContainer)
         isExpanded = !isExpanded
+        renderExpandedState(animate = true)
+    }
+
+    private fun renderExpandedState(animate: Boolean) {
+        if (animate) TransitionManager.beginDelayedTransition(binding.sidebarContainer)
         binding.sidebarBody.visibility = if (isExpanded) View.VISIBLE else View.GONE
+        val actionVisibility = if (isExpanded) View.VISIBLE else View.GONE
+        binding.btnSidebarNewFolder.visibility = actionVisibility
+        binding.btnSidebarNewSubfolder.visibility = actionVisibility
+        binding.btnSidebarAddFolder.visibility = actionVisibility
+        binding.btnSidebarAboutLegal.visibility = actionVisibility
+        binding.tvSidebarTitle.text = if (isExpanded) {
+            context.getString(R.string.sidebar_title)
+        } else {
+            context.getString(R.string.app_name)
+        }
     }
 
     private fun notifyFolderAdapter() {
