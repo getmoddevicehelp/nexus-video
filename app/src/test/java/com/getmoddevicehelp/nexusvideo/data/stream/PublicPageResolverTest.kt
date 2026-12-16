@@ -7,6 +7,15 @@ import org.junit.Test
 class PublicPageResolverTest {
 
     @Test
+    fun `rejects TeraBox, Flezen, and Diskwala hosts`() {
+        assertTrue(PublicPageResolver.isExcludedProviderUrl("https://www.terabox.com/s/abc"))
+        assertTrue(PublicPageResolver.isExcludedProviderUrl("https://1024terabox.com/s/abc"))
+        assertTrue(PublicPageResolver.isExcludedProviderUrl("https://share.flezen.com/video/1"))
+        assertTrue(PublicPageResolver.isExcludedProviderUrl("https://diskwala.com/file/1"))
+        assertTrue(PublicPageResolver.isExcludedProviderUrl("https://cdn.example.test/video.mp4").not())
+    }
+
+    @Test
     fun `extracts OpenGraph video when content attribute comes first`() {
         val html = """<meta content="https://cdn.example.test/movie.mp4?token=1&amp;x=2" property="og:video:secure_url">"""
         val result = PublicPageResolver.extractCandidates(html)
