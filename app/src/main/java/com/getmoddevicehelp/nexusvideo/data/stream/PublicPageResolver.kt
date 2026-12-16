@@ -75,7 +75,7 @@ object PublicPageResolver {
     private fun fetchAndResolve(pageUrl: String): ResolvedStream? {
         if (isExcludedProviderUrl(pageUrl)) return null
         var connection: HttpURLConnection? = null
-        try {
+        return try {
             connection = (URL(pageUrl).openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = true
                 connectTimeout = 12_000
