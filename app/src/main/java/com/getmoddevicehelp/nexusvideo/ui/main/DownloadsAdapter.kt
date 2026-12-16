@@ -56,6 +56,12 @@ class DownloadsAdapter(
                     binding.tvDownloadFormatBadge.setTextColor(ContextCompat.getColor(ctx, R.color.nexus_violet))
                 }
 
+                StreamFormat.WEBM -> {
+                    binding.tvDownloadFormatBadge.text = "WEBM"
+                    binding.tvDownloadFormatBadge.setBackgroundResource(R.drawable.bg_badge_mp4)
+                    binding.tvDownloadFormatBadge.setTextColor(ContextCompat.getColor(ctx, R.color.nexus_cyan))
+                }
+
                 StreamFormat.MP4 -> {
                     binding.tvDownloadFormatBadge.text = ctx.getString(R.string.badge_mp4)
                     binding.tvDownloadFormatBadge.setBackgroundResource(R.drawable.bg_badge_mp4)
