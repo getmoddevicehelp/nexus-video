@@ -75,8 +75,8 @@ object PublicPageResolver {
             "og:video", "og:video:url", "og:video:secure_url",
             "twitter:player:stream", "twitter:player:stream:content_type"
         )
-        val tagRegex = Regex("""(?is)<meta\\b[^>]*>""")
-        val attrRegex = Regex("""(?is)([a-z_:][-a-z0-9_:.]*)\\s*=\\s*(['"])(.*?)\\2""")
+        val tagRegex = Regex("""(?is)<meta\b[^>]*>""")
+        val attrRegex = Regex("""(?is)([a-z_:][-a-z0-9_:.]*)\s*=\s*(['"])(.*?)\2""")
         tagRegex.findAll(html).forEach { match ->
             val attrs = attrRegex.findAll(match.value).associate {
                 it.groupValues[1].lowercase() to decodeHtml(it.groupValues[3])
@@ -85,7 +85,7 @@ object PublicPageResolver {
             if (key in videoMetaKeys) attrs["content"]?.let(found::add)
         }
 
-        val mediaTagRegex = Regex("""(?is)<(?:video|source)\\b[^>]*>""")
+        val mediaTagRegex = Regex("""(?is)<(?:video|source)\b[^>]*>""")
         mediaTagRegex.findAll(html).forEach { match ->
             val attrs = attrRegex.findAll(match.value).associate {
                 it.groupValues[1].lowercase() to decodeHtml(it.groupValues[3])
@@ -96,7 +96,7 @@ object PublicPageResolver {
         }
 
         val jsonKeys = Regex(
-            """(?is)["'](?:playable_url|browser_native_hd_url|browser_native_sd_url|video_url|play_url|download_url|durl|file|src)["']\\s*:\\s*["']((?:https?:)?(?:\\\\/|/)[^"']+)["']"""
+            """(?is)["'](?:playable_url|browser_native_hd_url|browser_native_sd_url|video_url|play_url|download_url|durl|file|src)["']\s*:\s*["']((?:https?:)?(?:\\/|/)[^"']+)["']"""
         )
         jsonKeys.findAll(html).forEach { found.add(decodeHtml(it.groupValues[1])) }
         return found.filter { it.isNotBlank() }
