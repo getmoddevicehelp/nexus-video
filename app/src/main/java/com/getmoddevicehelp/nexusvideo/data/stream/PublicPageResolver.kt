@@ -43,7 +43,7 @@ object PublicPageResolver {
                     }
                 if (format != StreamFormat.STREAM) return@withContext ResolvedStream(finalUrl, format, titleFrom(finalUrl))
             }
-            if (!type.contains("html") && !type.contains("xml") && !type.contains("text/")) return@withContext null
+            if (!type.contains("html") && !type.contains("xml") && !type.contains("text/")) return@withContext ResolvedStream(finalUrl, StreamFormat.STREAM, titleFrom(finalUrl))
             val html = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText().take(2_500_000) }
             val candidates = listOf(
                 Regex("""(?is)<meta[^>]+(?:property|name)=["'](?:og:video:secure_url|og:video:url|og:video|twitter:player:stream)["'][^>]+content=["']([^"']+)["']"""),
@@ -53,7 +53,8 @@ object PublicPageResolver {
             ).flatMap { regex -> regex.findAll(html).map { it.groupValues[1] }.toList() }
             for (raw in candidates) {
                 val candidate = clean(raw, finalUrl) ?: continue
-                val format = StreamUrlValidator.detectFormat(candidate)
+                var format = StreamUrlValidator.detectFormat(candidate)
+                if (format == StreamFormat.STREAM) format = probeMediaType(candidate)
                 if (format != StreamFormat.STREAM) return@withContext ResolvedStream(candidate, format, titleFrom(candidate))
             }
             null
@@ -61,6 +62,31 @@ object PublicPageResolver {
             null
         } finally {
             connection?.disconnect()
+        }
+    }
+
+    private fun probeMediaType(candidate: String): StreamFormat {
+        var probe: HttpURLConnection? = null
+        return try {
+            probe = (URL(candidate).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = true
+                connectTimeout = 5_000
+                readTimeout = 5_000
+                requestMethod = "HEAD"
+                setRequestProperty("User-Agent", "NexusVideo/1.0 (Android)")
+            }
+            probe.connect()
+            val type = probe.contentType.orEmpty().lowercase()
+            when {
+                type.contains("dash+xml") -> StreamFormat.DASH_MPD
+                type.contains("mpegurl") -> StreamFormat.HLS_M3U8
+                type.startsWith("video/") && type.contains("mp4") -> StreamFormat.MP4
+                else -> StreamFormat.STREAM
+            }
+        } catch (_: Exception) {
+            StreamFormat.STREAM
+        } finally {
+            probe?.disconnect()
         }
     }
 
