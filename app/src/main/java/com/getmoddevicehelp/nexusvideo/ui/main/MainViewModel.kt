@@ -29,7 +29,9 @@ import java.net.URI
 data class LocalLibraryState(
     val folders: List<LocalFolderItem> = emptyList(),
     val allVideos: List<LocalVideoItem> = emptyList(),
-    val selectedFolderId: String? = null
+    val selectedFolderId: String? = null,
+    val mediaStoreVideoUris: Set<String> = emptySet(),
+    val mediaStoreFolderIds: Set<String> = emptySet()
 ) {
     val visibleVideos: List<LocalVideoItem>
         get() = if (selectedFolderId == null) {
@@ -175,9 +177,11 @@ class MainViewModel(
     }
 
     fun setMediaStoreVideos(videos: List<LocalVideoItem>) {
-        if (videos.isEmpty()) return
         localLibrary.update { state ->
-            val mergedVideos = (state.allVideos + videos).distinctBy { it.uri }
+            // Replace the previous MediaStore snapshot, including when the new scan is empty.
+            // Keep videos and folders added through the picker or Storage Access Framework.
+            val retainedVideos = state.allVideos.filterNot { it.uri in state.mediaStoreVideoUris }
+            val mergedVideos = (retainedVideos + videos).distinctBy { it.uri }
             val mediaBuckets = videos.groupBy { it.folderId }.map { (bucketId, bucketVideos) ->
                 LocalFolderItem(
                     id = bucketId,
@@ -186,10 +190,17 @@ class MainViewModel(
                     videoCount = bucketVideos.size
                 )
             }
-            val mergedFolders = (state.folders + mediaBuckets).distinctBy { it.id }
+            val retainedFolders = state.folders.filterNot { it.id in state.mediaStoreFolderIds }
+            val mergedFolders = (retainedFolders + mediaBuckets).distinctBy { it.id }
+            val newFolderIds = mediaBuckets.map { it.id }.toSet()
             state.copy(
                 folders = mergedFolders,
-                allVideos = mergedVideos
+                allVideos = mergedVideos,
+                selectedFolderId = state.selectedFolderId?.takeUnless {
+                    it in state.mediaStoreFolderIds && it !in newFolderIds
+                },
+                mediaStoreVideoUris = videos.map { it.uri }.toSet(),
+                mediaStoreFolderIds = newFolderIds
             )
         }
     }
