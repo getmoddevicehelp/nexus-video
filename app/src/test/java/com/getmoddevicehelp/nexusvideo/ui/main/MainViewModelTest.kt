@@ -126,6 +126,40 @@ class MainViewModelTest {
     }
 
     @Test
+    fun `MediaStore refresh replaces stale results and clears removed videos`() = runTest {
+        val stateJob = launch { viewModel.uiState.collect {} }
+        val first = LocalVideoItem(
+            uri = "content://media/external/video/1",
+            title = "first.mp4",
+            folderId = "camera_bucket",
+            folderName = "Camera",
+            sizeBytes = 100L
+        )
+        val refreshed = LocalVideoItem(
+            uri = "content://media/external/video/2",
+            title = "second.mp4",
+            folderId = "camera_bucket",
+            folderName = "Camera",
+            sizeBytes = 200L
+        )
+
+        viewModel.setMediaStoreVideos(listOf(first))
+        advanceUntilIdle()
+        assertEquals(listOf(first), viewModel.uiState.value.localVideos)
+
+        viewModel.setMediaStoreVideos(listOf(refreshed))
+        advanceUntilIdle()
+        assertEquals(listOf(refreshed), viewModel.uiState.value.localVideos)
+
+        viewModel.setMediaStoreVideos(emptyList())
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.localVideos.isEmpty())
+        assertTrue(viewModel.uiState.value.localFolders.none { it.id == "camera_bucket" })
+
+        stateJob.cancel()
+    }
+
+    @Test
     fun `creating folder, subfolder and saving link persists and filters hierarchically`() = runTest {
         val stateJob = launch { viewModel.uiState.collect {} }
 
