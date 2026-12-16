@@ -47,6 +47,33 @@ object PublicPageResolver {
             return@withContext ResolvedStream(pageUrl, initialFormat, titleFrom(pageUrl))
         }
 
+        for (requestUrl in pageRequestUrls(pageUrl)) {
+            val resolved = fetchAndResolve(requestUrl)
+            if (resolved != null) return@withContext resolved
+        }
+        null
+    }
+
+    /**
+     * Facebook share/watch links may expose different public HTML on their mobile
+     * endpoints. Try the original URL first, then public mobile page variants.
+     * No cookies, account login, private GraphQL endpoints, or protection bypass.
+     */
+    private fun pageRequestUrls(rawUrl: String): List<String> {
+        val original = runCatching { URL(rawUrl) }.getOrNull() ?: return listOf(rawUrl)
+        val host = original.host.lowercase().removePrefix("www.")
+        val isFacebook = host == "facebook.com" || host.endsWith(".facebook.com")
+        if (!isFacebook) return listOf(rawUrl)
+
+        val urls = linkedSetOf(rawUrl)
+        val pathAndQuery = original.file.ifBlank { "/" }
+        urls += "https://m.facebook.com$pathAndQuery"
+        urls += "https://mbasic.facebook.com$pathAndQuery"
+        return urls.toList()
+    }
+
+    private fun fetchAndResolve(pageUrl: String): ResolvedStream? {
+        if (isExcludedProviderUrl(pageUrl)) return null
         var connection: HttpURLConnection? = null
         try {
             connection = (URL(pageUrl).openConnection() as HttpURLConnection).apply {
@@ -56,19 +83,21 @@ object PublicPageResolver {
                 requestMethod = "GET"
                 setRequestProperty("User-Agent", USER_AGENT)
                 setRequestProperty("Accept", "text/html,application/xhtml+xml,video/*,application/dash+xml,application/vnd.apple.mpegurl,*/*;q=0.8")
+                setRequestProperty("Accept-Language", "en-US,en;q=0.9")
+                setRequestProperty("Referer", "https://www.facebook.com/")
             }
             connection.connect()
-            if (connection.responseCode !in 200..299) return@withContext null
+            if (connection.responseCode !in 200..299) return null
 
             val finalUrl = connection.url.toString()
-            if (isExcludedProviderUrl(finalUrl)) return@withContext null
+            if (isExcludedProviderUrl(finalUrl)) return null
             val type = connection.contentType.orEmpty().lowercase()
             val responseFormat = formatFromContentType(type)
             if (responseFormat != StreamFormat.STREAM) {
-                return@withContext ResolvedStream(finalUrl, responseFormat, titleFrom(finalUrl))
+                return ResolvedStream(finalUrl, responseFormat, titleFrom(finalUrl))
             }
             if (!type.contains("html") && !type.contains("xml") && !type.contains("text/")) {
-                return@withContext null
+                return null
             }
 
             val html = readLimited(connection.inputStream, MAX_PAGE_BYTES)
@@ -78,7 +107,7 @@ object PublicPageResolver {
                 var format = StreamUrlValidator.detectFormat(candidate)
                 if (format == StreamFormat.STREAM) format = probeMediaType(candidate)
                 if (format != StreamFormat.STREAM) {
-                    return@withContext ResolvedStream(candidate, format, titleFrom(candidate))
+                    return ResolvedStream(candidate, format, titleFrom(candidate))
                 }
             }
             null
@@ -116,7 +145,7 @@ object PublicPageResolver {
         }
 
         val jsonKeys = Regex(
-            """(?is)["'](?:playable_url|browser_native_hd_url|browser_native_sd_url|video_url|play_url|download_url|durl|file|src)["']\s*:\s*["']((?:https?:)?(?:\\/|/)[^"']+)["']"""
+            """(?is)["'](?:playable_url|playable_url_quality_hd|playable_url_quality_sd|browser_native_hd_url|browser_native_sd_url|video_url|video_src|hd_src|sd_src|play_url|download_url|durl|file|src)["']\\s*:\\s*["']((?:https?:)?(?:\\\\/|/)[^"']+)["']"""
         )
         jsonKeys.findAll(html).forEach { found.add(decodeHtml(it.groupValues[1])) }
         return found.filter { it.isNotBlank() }
