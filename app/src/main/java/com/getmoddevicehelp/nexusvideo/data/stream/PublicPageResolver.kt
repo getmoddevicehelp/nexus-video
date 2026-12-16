@@ -73,7 +73,7 @@ object PublicPageResolver {
         val found = linkedSetOf<String>()
         val videoMetaKeys = setOf(
             "og:video", "og:video:url", "og:video:secure_url",
-            "twitter:player:stream", "twitter:player:stream:content_type"
+            "twitter:player:stream"
         )
         val tagRegex = Regex("""(?is)<meta\b[^>]*>""")
         val attrRegex = Regex("""(?is)([a-z_:][-a-z0-9_:.]*)\s*=\s*(['"])(.*?)\2""")
