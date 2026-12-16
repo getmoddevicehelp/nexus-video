@@ -2,9 +2,10 @@ package com.getmoddevicehelp.nexusvideo.data.download
 
 import android.content.Context
 import android.net.Uri
-import android.provider.DocumentsContract
-import androidx.media3.datasource.DataSpec
-import androidx.media3.datasource.cache.CacheDataSource
+import android.content.ContentValues
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -232,59 +233,62 @@ class NexusDownloadTracker(private val context: Context) {
         if (download.request.mimeType != MimeTypes.VIDEO_MP4 &&
             StreamUrlValidator.detectFormat(download.request.uri.toString()) != StreamFormat.MP4
         ) return
-        val treeText = appContext.getSharedPreferences("nexus_download_settings", Context.MODE_PRIVATE)
-            .getString("download_tree_uri", null) ?: return
         val prefs = appContext.getSharedPreferences("nexus_download_exports", Context.MODE_PRIVATE)
-        if (prefs.getBoolean(download.request.id, false)) return
-        if (!exportingIds.add(download.request.id)) return
-
+        if (prefs.getBoolean(download.request.id, false) || !exportingIds.add(download.request.id)) return
         scope.launch(Dispatchers.IO) {
             try {
-                val treeUri = Uri.parse(treeText)
-                val rootId = DocumentsContract.getTreeDocumentId(treeUri)
-                val parentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, rootId)
-                val safeName = download.request.data.takeIf { it.isNotEmpty() }
-                    ?.toString(Charsets.UTF_8)?.trim().orEmpty()
+                val title = download.request.data.takeIf { it.isNotEmpty() }?.toString(Charsets.UTF_8)?.trim().orEmpty()
                     .ifBlank { "NEXUS_VIDEO_${download.request.id.take(8)}" }
-                    .replace("/", "_").replace("\\", "_")
-                    .take(90)
-                    .let { if (it.endsWith(".mp4", true)) it else "$it.mp4" }
-                val target = DocumentsContract.createDocument(
-                    appContext.contentResolver, parentUri, "video/mp4", safeName
-                ) ?: throw IOException("Could not create destination file")
-                try {
-                    val source = CacheDataSource.Factory()
-                        .setCache(NexusMediaEngine.getDownloadCache(appContext))
-                        .setFlags(CacheDataSource.FLAG_BLOCK_ON_CACHE)
-                        .createDataSource()
-                    appContext.contentResolver.openOutputStream(target, "w")?.use { output ->
+                    .replace("/", "_").replace("\\", "_").take(90).removeSuffix(".mp4")
+                val fileName = "$title.mp4"
+                val resolver = appContext.contentResolver
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val values = ContentValues().apply {
+                        put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+                        put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4")
+                        put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/NEXUS VIDEO")
+                        put(MediaStore.MediaColumns.IS_PENDING, 1)
+                    }
+                    val target = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                        ?: throw IOException("Could not create phone storage file")
+                    try {
+                        resolver.openOutputStream(target, "w")?.use { output ->
+                            val source = CacheDataSource.Factory().setCache(NexusMediaEngine.getDownloadCache(appContext))
+                                .setFlags(CacheDataSource.FLAG_BLOCK_ON_CACHE).createDataSource()
+                            source.open(DataSpec(download.request.uri))
+                            try {
+                                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                                while (true) {
+                                    val count = source.read(buffer, 0, buffer.size)
+                                    if (count == -1) break
+                                    output.write(buffer, 0, count)
+                                }
+                                output.flush()
+                            } finally { source.close() }
+                        } ?: throw IOException("Could not write phone storage file")
+                        val ready = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+                        resolver.update(target, ready, null, null)
+                    } catch (error: Exception) { resolver.delete(target, null, null); throw error }
+                } else {
+                    val directory = java.io.File(appContext.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "NEXUS VIDEO").apply { mkdirs() }
+                    val target = java.io.File(directory, fileName)
+                    val source = CacheDataSource.Factory().setCache(NexusMediaEngine.getDownloadCache(appContext))
+                        .setFlags(CacheDataSource.FLAG_BLOCK_ON_CACHE).createDataSource()
+                    target.outputStream().use { output ->
                         source.open(DataSpec(download.request.uri))
                         try {
                             val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                            while (true) {
-                                val count = source.read(buffer, 0, buffer.size)
-                                if (count == -1) break
-                                output.write(buffer, 0, count)
-                            }
-                            output.flush()
-                        } finally {
-                            source.close()
-                        }
-                    } ?: throw IOException("Could not open destination file")
-                    prefs.edit().putBoolean(download.request.id, true).apply()
-                    _events.emit("Saved to selected storage folder: $safeName")
-                } catch (error: Exception) {
-                    runCatching { DocumentsContract.deleteDocument(appContext.contentResolver, target) }
-                    throw error
+                            while (true) { val count = source.read(buffer, 0, buffer.size); if (count == -1) break; output.write(buffer, 0, count) }
+                        } finally { source.close() }
+                    }
                 }
+                prefs.edit().putBoolean(download.request.id, true).apply()
+                _events.emit("Saved to Phone storage / Download/NEXUS VIDEO: $fileName")
             } catch (error: Exception) {
-                _events.emit("Download completed in app storage; export failed: ${error.message ?: "unknown error"}")
-            } finally {
-                exportingIds.remove(download.request.id)
-            }
+                _events.emit("Download is available in NEXUS VIDEO offline storage; phone storage copy failed: ${error.message ?: "unknown error"}")
+            } finally { exportingIds.remove(download.request.id) }
         }
     }
-
     private fun ensureProgressPolling() {
         val hasActive = downloadManager.currentDownloads.isNotEmpty()
         if (!hasActive) {
