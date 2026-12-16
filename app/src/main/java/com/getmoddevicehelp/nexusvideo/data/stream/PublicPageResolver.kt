@@ -150,6 +150,20 @@ object PublicPageResolver {
             """(?is)["'](?:playable_url|playable_url_quality_hd|playable_url_quality_sd|browser_native_hd_url|browser_native_sd_url|video_url|video_src|hd_src|sd_src|play_url|download_url|durl|file|src)["']\s*:\s*["']((?:https?:)?(?:\\*/){2}[^"']+)["']"""
         )
         jsonKeys.findAll(html).forEach { found.add(decodeHtml(it.groupValues[1])) }
+
+        // Facebook sometimes embeds CDN URLs outside the known JSON keys
+        // (including escaped slashes in serialized page state). Inspect only
+        // public fbcdn media candidates; never treat arbitrary page links as streams.
+        val embeddedUrls = Regex("""(?is)https?[^"'\\s<>]{12,}""")
+        embeddedUrls.findAll(html).forEach { match ->
+            val candidate = decodeHtml(match.value)
+            val lower = candidate.lowercase()
+            if (lower.contains("fbcdn.net") &&
+                (lower.contains(".mp4") || lower.contains("video") || lower.contains("scontent"))
+            ) {
+                found.add(candidate)
+            }
+        }
         return found.filter { it.isNotBlank() }
     }
 
