@@ -144,8 +144,11 @@ object PublicPageResolver {
             }
         }
 
+        // Facebook serializes media URLs with either plain, escaped, or
+        // double-escaped forward slashes. Match the JSON key first and let
+        // clean() normalize the URL before validation.
         val jsonKeys = Regex(
-            """(?is)["'](?:playable_url|playable_url_quality_hd|playable_url_quality_sd|browser_native_hd_url|browser_native_sd_url|video_url|video_src|hd_src|sd_src|play_url|download_url|durl|file|src)["']\\s*:\\s*["']((?:https?:)?(?:\\\\/|/)[^"']+)["']"""
+            """(?is)["'](?:playable_url|playable_url_quality_hd|playable_url_quality_sd|browser_native_hd_url|browser_native_sd_url|video_url|video_src|hd_src|sd_src|play_url|download_url|durl|file|src)["']\\s*:\\s*["']((?:https?:)?(?:\\\\*/){2}[^"']+)["']"""
         )
         jsonKeys.findAll(html).forEach { found.add(decodeHtml(it.groupValues[1])) }
         return found.filter { it.isNotBlank() }
