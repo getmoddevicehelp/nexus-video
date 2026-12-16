@@ -174,7 +174,7 @@ object PublicPageResolver {
     }.getOrNull()
 
     private fun decodeHtml(value: String): String = value
-            .replace("\\u0026", "&")
+        .replace("&amp;", "&")
         .replace("&quot;", "\"")
         .replace("&#39;", "'")
         .replace("&lt;", "<")
