@@ -103,6 +103,8 @@ object NexusMediaEngine {
         return CacheDataSource.Factory()
             .setCache(getDownloadCache(appContext))
             .setUpstreamDataSourceFactory(upstreamFactory)
+            // Keep transient online playback out of the persistent offline-download vault.
+            .setCacheWriteDataSinkFactory(null)
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
     }
 }
