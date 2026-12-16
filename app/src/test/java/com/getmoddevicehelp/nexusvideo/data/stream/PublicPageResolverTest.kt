@@ -31,6 +31,14 @@ class PublicPageResolverTest {
     }
 
     @Test
+    fun `extracts Facebook quality-specific playable URLs`() {
+        val html = """{"playable_url_quality_hd":"https:\\/\\/cdn.example.test\\/hd.mp4?sig=hd","playable_url_quality_sd":"https:\\/\\/cdn.example.test\\/sd.mp4"}"""
+        val result = PublicPageResolver.extractCandidates(html)
+        assertTrue(result.any { it.contains("hd.mp4") })
+        assertTrue(result.any { it.contains("sd.mp4") })
+    }
+
+    @Test
     fun `extracts escaped Facebook style JSON video URL`() {
         val html = """{"playable_url":"https:\/\/cdn.example.test\/clip.mp4?sig=abc"}"""
         val result = PublicPageResolver.extractCandidates(html)
