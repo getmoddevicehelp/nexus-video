@@ -172,8 +172,8 @@ object PublicPageResolver {
             probe.connect()
             val headFormat = formatFromContentType(probe.contentType.orEmpty().lowercase())
             if (headFormat != StreamFormat.STREAM) return headFormat
-            if (probe.responseCode != HttpURLConnection.HTTP_BAD_METHOD &&
-                probe.responseCode != HttpURLConnection.HTTP_NOT_IMPLEMENTED) return StreamFormat.STREAM
+            // CDNs often reject HEAD with 403/405 or omit Content-Type.
+            // Always retry with a bounded one-byte Range GET when HEAD is inconclusive.
         } catch (_: Exception) {
             // Some CDNs reject HEAD. Retry with a one-byte range request below.
         } finally {
