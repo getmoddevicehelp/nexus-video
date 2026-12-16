@@ -50,6 +50,12 @@ class DownloadsAdapter(
                     )
                 }
 
+                StreamFormat.DASH_MPD -> {
+                    binding.tvDownloadFormatBadge.text = "DASH"
+                    binding.tvDownloadFormatBadge.setBackgroundResource(R.drawable.bg_badge_hls)
+                    binding.tvDownloadFormatBadge.setTextColor(ContextCompat.getColor(ctx, R.color.nexus_violet))
+                }
+
                 StreamFormat.MP4 -> {
                     binding.tvDownloadFormatBadge.text = ctx.getString(R.string.badge_mp4)
                     binding.tvDownloadFormatBadge.setBackgroundResource(R.drawable.bg_badge_mp4)
