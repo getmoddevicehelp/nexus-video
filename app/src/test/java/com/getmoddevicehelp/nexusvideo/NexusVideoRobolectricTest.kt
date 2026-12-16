@@ -2,6 +2,7 @@ package com.getmoddevicehelp.nexusvideo
 
 import android.content.Context
 import android.view.View
+import android.webkit.WebView
 import android.widget.TextView
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -164,10 +165,11 @@ class NexusVideoRobolectricTest {
         assertNotNull(dialog)
         assertTrue(dialog.isShowing)
 
-        val devCredit = dialog.findViewById<TextView>(R.id.tvAboutDeveloperCredit)
+        val brandWebView = dialog.findViewById<WebView>(R.id.webAboutBrand)
         val legalBody = dialog.findViewById<TextView>(R.id.tvLegalDocumentBody)
-        assertTrue(devCredit.text.toString().contains("Md Jubair"))
-        assertTrue(devCredit.text.toString().contains("GETMODDEVICE"))
+        assertNotNull(brandWebView)
+        assertNotNull(legalBody)
+        assertEquals(false, brandWebView.settings.javaScriptEnabled)
         assertTrue(legalBody.text.toString().contains("ZERO DATA COLLECTION"))
 
         dialog.findViewById<View>(R.id.tabMitLicense).performClick()
