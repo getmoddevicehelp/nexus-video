@@ -48,7 +48,6 @@ import com.getmoddevicehelp.nexusvideo.domain.util.StreamValidationResult
 import com.getmoddevicehelp.nexusvideo.domain.util.ValidationError
 import com.getmoddevicehelp.nexusvideo.ui.legal.AboutLegalDialog
 import com.getmoddevicehelp.nexusvideo.ui.player.PlayerActivity
-import com.getmoddevicehelp.nexusvideo.ui.player.WebPageActivity
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -533,9 +532,6 @@ class MainActivity : AppCompatActivity() {
                                 )
                             }
 
-                            is MainEffect.OpenWebPage -> {
-                                startActivity(WebPageActivity.createIntent(this@MainActivity, effect.url, effect.title))
-                            }
 
                             is MainEffect.ShowMessage -> {
                                 showMessage(effect.message)
