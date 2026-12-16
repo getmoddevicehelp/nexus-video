@@ -16,6 +16,18 @@ class PublicPageResolverTest {
     }
 
     @Test
+    fun `uses the source page origin as its referer`() {
+        assertEquals(
+            "https://m.facebook.com/",
+            PublicPageResolver.pageOrigin("https://m.facebook.com/watch/?v=123")
+        )
+        assertEquals(
+            "https://videos.example.test/",
+            PublicPageResolver.pageOrigin("https://videos.example.test/watch/123")
+        )
+    }
+
+    @Test
     fun `extracts OpenGraph video when content attribute comes first`() {
         val html = """<meta content="https://cdn.example.test/movie.mp4?token=1&amp;x=2" property="og:video:secure_url">"""
         val result = PublicPageResolver.extractCandidates(html)
