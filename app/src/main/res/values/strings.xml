@@ -55,11 +55,7 @@
     <string name="error_invalid_url">Enter a valid HTTPS video URL (MP4, M3U8 or supported stream)</string>
     <string name="error_playback_failed">Playback error: %1$s</string>
     <string name="msg_download_started">Download queued in background</string>
-    <string name="download_folder_title">Save completed MP4 downloads to</string>
-    <string name="download_folder_subtitle">Choose internal storage or an SD card folder. HLS stays in the app offline vault.</string>
-    <string name="action_choose_folder">Choose folder</string>
-    <string name="msg_download_folder_saved">Download folder permission saved</string>
-    <string name="msg_download_folder_permission_failed">Could not keep access to that folder. Please choose it again.</string>
+    <string name="download_phone_storage_location">MP4 downloads are also saved automatically to Phone storage / Download/NEXUS VIDEO. No storage permission or folder selection required. HLS stays in the app offline vault.</string>
     <string name="msg_preparing_hls">Preparing HLS tracks for download…</string>
     <string name="player_speed_title">Playback Speed</string>
     <string name="player_speed_reset">Reset 1.0x</string>
