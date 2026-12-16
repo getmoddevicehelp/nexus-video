@@ -2,6 +2,7 @@ package com.getmoddevicehelp.nexusvideo.ui.main
 
 import com.getmoddevicehelp.nexusvideo.data.repository.VideoRepository
 import com.getmoddevicehelp.nexusvideo.domain.model.DownloadItemUi
+import com.getmoddevicehelp.nexusvideo.domain.model.DownloadStatus
 import com.getmoddevicehelp.nexusvideo.domain.model.LocalFolderItem
 import com.getmoddevicehelp.nexusvideo.domain.model.LocalVideoItem
 import com.getmoddevicehelp.nexusvideo.domain.model.MainTab
@@ -66,6 +67,51 @@ class MainViewModelTest {
 
         collectJob.cancel()
         stateJob.cancel()
+    }
+
+    @Test
+    fun `completed offline download opens directly without page resolution`() = runTest {
+        val effects = mutableListOf<MainEffect>()
+        val collectJob = launch { viewModel.effects.collect { effects.add(it) } }
+
+        val item = DownloadItemUi(
+            id = "https://example.com/watch/opaque",
+            url = "https://example.com/watch/opaque",
+            title = "Offline video",
+            format = StreamFormat.MP4,
+            status = DownloadStatus.COMPLETED,
+            progressPercent = 100,
+            bytesDownloaded = 4096L
+        )
+        viewModel.onPlayDownload(item)
+        advanceUntilIdle()
+
+        assertTrue(effects.any {
+            it is MainEffect.OpenPlayer &&
+                it.url == item.url &&
+                it.title == item.title &&
+                it.format == item.format
+        })
+        assertTrue(repository.recordedStreams.isEmpty())
+        collectJob.cancel()
+    }
+
+    @Test
+    fun `content uri playback bypasses web page resolver`() = runTest {
+        val effects = mutableListOf<MainEffect>()
+        val collectJob = launch { viewModel.effects.collect { effects.add(it) } }
+
+        viewModel.onUrlInputChanged("content://media/external/video/123.mp4")
+        viewModel.onPasteAndPlayClicked(null)
+        advanceUntilIdle()
+
+        assertTrue(effects.any {
+            it is MainEffect.OpenPlayer &&
+                it.url == "content://media/external/video/123.mp4" &&
+                it.format == StreamFormat.MP4
+        })
+        assertTrue(repository.recordedStreams.isEmpty())
+        collectJob.cancel()
     }
 
     @Test
