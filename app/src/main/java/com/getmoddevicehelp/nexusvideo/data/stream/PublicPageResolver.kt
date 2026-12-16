@@ -15,6 +15,22 @@ object PublicPageResolver {
     private const val USER_AGENT =
         "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36"
 
+    // These providers are intentionally excluded: NEXUS has no dedicated,
+    // verified resolver for their share pages or hosted media URLs.
+    private val excludedProviderDomains = setOf(
+        "terabox.com", "1024terabox.com", "1024tera.com", "terabox.app",
+        "terabox.fun", "teraboxlink.com", "teraboxshare.com", "terasharelink.com",
+        "teraboxapp.com", "terafileshare.com", "freeterabox.com", "4funbox.com",
+        "mirrobox.com", "nephobox.com", "momerybox.com", "tibibox.com",
+        "flezen.com", "diskwala.com", "diskwaala.com"
+    )
+
+    internal fun isExcludedProviderUrl(rawUrl: String): Boolean {
+        val host = runCatching { URL(rawUrl).host.lowercase().removePrefix("www.") }
+            .getOrNull() ?: return false
+        return excludedProviderDomains.any { host == it || host.endsWith(".$it") }
+    }
+
     /**
      * Extracts media URLs that the provider publicly exposes in redirects, response
      * content types, OpenGraph metadata, video/source tags, or page JSON.
@@ -24,6 +40,8 @@ object PublicPageResolver {
      * or an authorized resolver service and therefore cannot be resolved on-device.
      */
     suspend fun resolve(pageUrl: String): ResolvedStream? = withContext(Dispatchers.IO) {
+        if (isExcludedProviderUrl(pageUrl)) return@withContext null
+
         val initialFormat = StreamUrlValidator.detectFormat(pageUrl)
         if (initialFormat != StreamFormat.STREAM) {
             return@withContext ResolvedStream(pageUrl, initialFormat, titleFrom(pageUrl))
@@ -43,6 +61,7 @@ object PublicPageResolver {
             if (connection.responseCode !in 200..299) return@withContext null
 
             val finalUrl = connection.url.toString()
+            if (isExcludedProviderUrl(finalUrl)) return@withContext null
             val type = connection.contentType.orEmpty().lowercase()
             val responseFormat = formatFromContentType(type)
             if (responseFormat != StreamFormat.STREAM) {
@@ -55,6 +74,7 @@ object PublicPageResolver {
             val html = readLimited(connection.inputStream, MAX_PAGE_BYTES)
             for (raw in extractCandidates(html)) {
                 val candidate = clean(raw, finalUrl) ?: continue
+                if (isExcludedProviderUrl(candidate)) continue
                 var format = StreamUrlValidator.detectFormat(candidate)
                 if (format == StreamFormat.STREAM) format = probeMediaType(candidate)
                 if (format != StreamFormat.STREAM) {
