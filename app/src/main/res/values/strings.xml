@@ -85,9 +85,9 @@
     <string name="sidebar_about_legal">About &amp; Legal</string>
     <string name="sidebar_about_meta">v1.0.0 • GETMODDEVICE</string>
     <string name="about_version_label">Version 1.0.0 — Production Release</string>
-    <string name="about_developer_credit">Engineered by Md Jubair • GETMODDEVICE</string>
+    <string name="about_developer_credit">Engineered by Md Jubair (@techjubair) • GETMODDEVICE</string>
     <string name="about_copyright">© 2026 GETMODDEVICE. All rights reserved.</string>
-    <string name="about_contact_support">Support: getmoddeviceofficial@gmail.com</string>
+    <string name="about_contact_support">WhatsApp: @techjubair</string>
     <string name="about_support_email">getmoddeviceofficial@gmail.com</string>
     <string name="about_support_subject">NEXUS VIDEO v1.0.0 Support Inquiry</string>
     <string name="about_support_fallback">Contact support via %1$s</string>
