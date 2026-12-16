@@ -26,7 +26,7 @@ object AboutLegalDialog {
         binding.webAboutBrand.apply {
             settings.javaScriptEnabled = false
             settings.domStorageEnabled = false
-            settings.allowFileAccess = false
+            settings.allowFileAccess = true
             settings.allowContentAccess = false
             isVerticalScrollBarEnabled = true
             isHorizontalScrollBarEnabled = false
