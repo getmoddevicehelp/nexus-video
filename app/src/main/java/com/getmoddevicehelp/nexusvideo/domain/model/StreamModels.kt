@@ -2,6 +2,7 @@ package com.getmoddevicehelp.nexusvideo.domain.model
 
 enum class StreamFormat {
     MP4,
+    WEBM,
     HLS_M3U8,
     DASH_MPD,
     STREAM
