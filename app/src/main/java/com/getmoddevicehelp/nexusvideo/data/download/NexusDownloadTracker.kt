@@ -96,7 +96,11 @@ class NexusDownloadTracker(private val context: Context) {
         if (format == StreamFormat.HLS_M3U8 || format == StreamFormat.DASH_MPD) {
             enqueueAdaptiveDownload(url, title, format)
         } else {
-            val mimeType = if (format == StreamFormat.MP4) MimeTypes.VIDEO_MP4 else null
+            val mimeType = when (format) {
+                StreamFormat.MP4 -> MimeTypes.VIDEO_MP4
+                StreamFormat.WEBM -> MimeTypes.VIDEO_WEBM
+                else -> null
+            }
             val requestBuilder = DownloadRequest.Builder(url, Uri.parse(url))
                 .setData(title.toByteArray(Charsets.UTF_8))
             if (mimeType != null) {
@@ -209,6 +213,8 @@ class NexusDownloadTracker(private val context: Context) {
             builder.setMimeType(MimeTypes.APPLICATION_MPD)
         } else if (format == StreamFormat.MP4) {
             builder.setMimeType(MimeTypes.VIDEO_MP4)
+        } else if (format == StreamFormat.WEBM) {
+            builder.setMimeType(MimeTypes.VIDEO_WEBM)
         }
         if (!title.isNullOrBlank()) {
             builder.setMediaId(url)
@@ -328,6 +334,7 @@ class NexusDownloadTracker(private val context: Context) {
             MimeTypes.APPLICATION_M3U8 -> StreamFormat.HLS_M3U8
             MimeTypes.APPLICATION_MPD -> StreamFormat.DASH_MPD
             MimeTypes.VIDEO_MP4 -> StreamFormat.MP4
+            MimeTypes.VIDEO_WEBM -> StreamFormat.WEBM
             else -> StreamUrlValidator.detectFormat(url)
         }
 
