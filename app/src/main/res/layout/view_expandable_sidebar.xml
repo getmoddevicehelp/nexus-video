@@ -4,19 +4,22 @@
     android:id="@+id/sidebarContainer"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/bg_glass_card"
+    android:background="@drawable/bg_glass_card_elevated"
+    android:elevation="5dp"
     android:orientation="vertical"
-    android:padding="14dp">
+    android:padding="12dp">
 
     <LinearLayout
         android:id="@+id/btnSidebarHeader"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@drawable/bg_glass_pill"
         android:clickable="true"
         android:focusable="true"
         android:gravity="center_vertical"
-        android:minHeight="48dp"
-        android:orientation="horizontal">
+        android:minHeight="52dp"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp">
 
         <ImageView
             android:layout_width="22dp"
@@ -84,7 +87,7 @@
         android:id="@+id/sidebarBody"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="12dp"
         android:orientation="vertical"
         android:visibility="visible">
 
