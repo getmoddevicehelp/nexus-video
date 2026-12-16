@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.getmoddevicehelp.nexusvideo.data.repository.VideoRepository
+import com.getmoddevicehelp.nexusvideo.data.stream.PublicPageResolver
 import com.getmoddevicehelp.nexusvideo.domain.model.DownloadItemUi
 import com.getmoddevicehelp.nexusvideo.domain.model.LocalFolderItem
 import com.getmoddevicehelp.nexusvideo.domain.model.LocalVideoItem
@@ -367,15 +368,15 @@ class MainViewModel(
         when (val result = StreamUrlValidator.normalizeAndValidate(urlInput.value)) {
             is StreamValidationResult.Valid -> {
                 inputError.value = null
-                if (isFacebookVideoPage(result.url)) {
-                    viewModelScope.launch {
-                        _effects.emit(MainEffect.ShowMessage("Facebook share pages are not direct media files. WebView playback is disabled; use a direct MP4/HLS media URL for native NEXUS playback."))
-                    }
-                    return
-                }
                 viewModelScope.launch {
-                    repository.recordStreamPlayback(result.url, result.title, result.format)
-                    _effects.emit(MainEffect.RequestDownload(result.url, result.title, result.format))
+                    val resolved = PublicPageResolver.resolve(result.url)
+                    if (resolved == null) {
+                        _effects.emit(MainEffect.ShowMessage("এই পেজে সরাসরি পাওয়া যায় এমন MP4/HLS/DASH ভিডিও নেই। লগইন, DRM বা anti-bot সুরক্ষা NEXUS বাইপাস করবে না।"))
+                        return@launch
+                    }
+                    val resolvedTitle = resolved.title.ifBlank { result.title }
+                    repository.recordStreamPlayback(resolved.url, resolvedTitle, resolved.format)
+                    _effects.emit(MainEffect.RequestDownload(resolved.url, resolvedTitle, resolved.format))
                 }
                 activeTab.value = MainTab.DOWNLOADS
             }
@@ -421,12 +422,14 @@ class MainViewModel(
 
     private fun playValidatedStream(url: String, title: String, format: StreamFormat) {
         viewModelScope.launch {
-            if (isFacebookVideoPage(url)) {
-                _effects.emit(MainEffect.ShowMessage("Facebook share pages are not direct media files. WebView playback is disabled; use a direct MP4/HLS media URL for native NEXUS playback."))
+            val resolved = PublicPageResolver.resolve(url)
+            if (resolved == null) {
+                _effects.emit(MainEffect.ShowMessage("সরাসরি playable MP4/HLS/DASH stream পাওয়া যায়নি। Public page resolver শুধু প্রকাশ্য media URL ধরতে পারে; login/DRM/anti-bot সুরক্ষা bypass করে না।"))
                 return@launch
             }
-            repository.recordStreamPlayback(url, title, format)
-            _effects.emit(MainEffect.OpenPlayer(url, title, format))
+            val resolvedTitle = resolved.title.ifBlank { title }
+            repository.recordStreamPlayback(resolved.url, resolvedTitle, resolved.format)
+            _effects.emit(MainEffect.OpenPlayer(resolved.url, resolvedTitle, resolved.format))
         }
     }
 
