@@ -3,6 +3,8 @@ plugins {
   alias(libs.plugins.google.devtools.ksp)
 }
 
+val robolectricSdk by configurations.creating
+
 android {
   namespace = "com.getmoddevicehelp.nexusvideo"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
@@ -81,6 +83,18 @@ android {
   }
 }
 
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+  doFirst {
+    val sdkDirectory = layout.buildDirectory.dir("robolectric-sdk").get().asFile
+    sdkDirectory.mkdirs()
+    robolectricSdk.files.forEach { artifact ->
+      artifact.copyTo(java.io.File(sdkDirectory, artifact.name), overwrite = true)
+    }
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", sdkDirectory.absolutePath)
+  }
+}
+
 dependencies {
   implementation(libs.androidx.activity.ktx)
   implementation(libs.androidx.appcompat)
@@ -104,6 +118,7 @@ dependencies {
   testImplementation(libs.junit)
   testImplementation(libs.kotlinx.coroutines.test)
   testImplementation(libs.robolectric)
+  add(robolectricSdk.name, "org.robolectric:android-all-instrumented:16-robolectric-13921718-i7")
   androidTestImplementation(libs.androidx.espresso.core)
   androidTestImplementation(libs.androidx.junit)
   androidTestImplementation(libs.androidx.runner)
