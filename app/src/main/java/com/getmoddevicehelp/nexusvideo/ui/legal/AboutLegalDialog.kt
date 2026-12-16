@@ -61,17 +61,18 @@ object AboutLegalDialog {
         }
 
         binding.btnContactSupport.setOnClickListener {
-            val email = context.getString(R.string.about_support_email)
-            val intent = Intent(Intent.ACTION_SENDTO).apply {
-                data = Uri.parse("mailto:$email")
-                putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.about_support_subject))
-            }
+            val contactHandle = "@techjubair"
+            val whatsappNumber = "8801834568058"
+            val intent = Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("https://wa.me/$whatsappNumber")
+            )
             runCatching {
                 context.startActivity(intent)
             }.onFailure {
                 Toast.makeText(
                     context,
-                    context.getString(R.string.about_support_fallback, email),
+                    context.getString(R.string.about_support_fallback, contactHandle),
                     Toast.LENGTH_LONG
                 ).show()
             }
