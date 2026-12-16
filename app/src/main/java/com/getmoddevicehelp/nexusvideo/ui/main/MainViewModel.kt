@@ -310,11 +310,13 @@ class MainViewModel(
 
     fun onPlayLocalVideo(video: LocalVideoItem) {
         viewModelScope.launch {
+            // Detect the media type from the actual content URI/path, never from its display title.
+            val format = StreamUrlValidator.detectFormat(video.uri)
             _effects.emit(
                 MainEffect.OpenPlayer(
                     url = video.uri,
                     title = video.title,
-                    format = StreamUrlValidator.detectFormat(video.title)
+                    format = format
                 )
             )
         }
@@ -397,9 +399,18 @@ class MainViewModel(
 
     fun onDownloadStream(stream: StreamMedia) {
         viewModelScope.launch {
-            _effects.emit(MainEffect.RequestDownload(stream.url, stream.title, stream.format))
+            // History can contain links saved by older builds before page resolution.
+            // Resolve them through the same path as the main Download action.
+            val resolved = PublicPageResolver.resolve(stream.url)
+            if (resolved == null) {
+                _effects.emit(MainEffect.ShowMessage("এই লিংক থেকে সরাসরি ডাউনলোডযোগ্য MP4/HLS/DASH পাওয়া যায়নি।"))
+                return@launch
+            }
+            val resolvedTitle = resolved.title.ifBlank { stream.title }
+            repository.recordStreamPlayback(resolved.url, resolvedTitle, resolved.format)
+            _effects.emit(MainEffect.RequestDownload(resolved.url, resolvedTitle, resolved.format))
+            activeTab.value = MainTab.DOWNLOADS
         }
-        activeTab.value = MainTab.DOWNLOADS
     }
 
     fun onDeleteStream(stream: StreamMedia) {
