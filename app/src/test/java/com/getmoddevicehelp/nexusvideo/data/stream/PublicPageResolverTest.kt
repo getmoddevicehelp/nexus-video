@@ -31,6 +31,14 @@ class PublicPageResolverTest {
     }
 
     @Test
+    fun `uses Facebook mobile fallbacks for fb watch short links`() {
+        val urls = PublicPageResolver.pageRequestUrls("https://fb.watch/abc123/")
+        assertEquals("https://fb.watch/abc123/", urls.first())
+        assertTrue(urls.contains("https://m.facebook.com/abc123/"))
+        assertTrue(urls.contains("https://mbasic.facebook.com/abc123/"))
+    }
+
+    @Test
     fun `extracts Facebook quality-specific playable URLs`() {
         val html = """{"playable_url_quality_hd":"https:\\/\\/cdn.example.test\\/hd.mp4?sig=hd","playable_url_quality_sd":"https:\\/\\/cdn.example.test\\/sd.mp4"}"""
         val result = PublicPageResolver.extractCandidates(html)
