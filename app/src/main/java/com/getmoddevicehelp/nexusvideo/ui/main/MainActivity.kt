@@ -118,25 +118,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private val downloadFolderLauncher = registerForActivityResult(
-        ActivityResultContracts.OpenDocumentTree()
-    ) { treeUri ->
-        if (treeUri != null) {
-            runCatching {
-                contentResolver.takePersistableUriPermission(
-                    treeUri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                )
-            }.onSuccess {
-                getSharedPreferences("nexus_download_settings", MODE_PRIVATE)
-                    .edit().putString("download_tree_uri", treeUri.toString()).apply()
-                showMessage(getString(R.string.msg_download_folder_saved))
-            }.onFailure {
-                showMessage(getString(R.string.msg_download_folder_permission_failed))
-            }
-        }
-    }
-
     private val pickLocalFolderLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
     ) { treeUri ->
@@ -421,10 +402,6 @@ class MainActivity : AppCompatActivity() {
 
         binding.expandableSidebar.setOnCreateSubfolderListener {
             showSubfolderParentPickerDialog()
-        }
-
-        binding.btnChooseDownloadFolder.setOnClickListener {
-            downloadFolderLauncher.launch(null)
         }
 
         binding.expandableSidebar.setOnAboutLegalListener {
