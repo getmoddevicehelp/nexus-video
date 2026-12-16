@@ -154,7 +154,7 @@ object PublicPageResolver {
         // Facebook sometimes embeds CDN URLs outside the known JSON keys
         // (including escaped slashes in serialized page state). Inspect only
         // public fbcdn media candidates; never treat arbitrary page links as streams.
-        val embeddedUrls = Regex("""(?is)https?[^"'\\s<>]{12,}""")
+        val embeddedUrls = Regex("""(?is)https?[^"'\s<>]{12,}""")
         embeddedUrls.findAll(html).forEach { match ->
             val candidate = decodeHtml(match.value)
             val lower = candidate.lowercase()
