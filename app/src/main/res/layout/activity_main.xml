@@ -91,6 +91,23 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
+            <EditText
+                android:id="@+id/etLibrarySearch"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/bg_glass_input"
+                android:hint="Search videos, links and downloads"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:paddingHorizontal="16dp"
+                android:singleLine="true"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_muted"
+                android:textSize="14sp"
+                android:drawableStart="@drawable/ic_paste_link"
+                android:drawablePadding="10dp" />
+
             <!-- Paste & Play Hero Glass Card -->
             <LinearLayout
                 android:id="@+id/cardPastePlay"
