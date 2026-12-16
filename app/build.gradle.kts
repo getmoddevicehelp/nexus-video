@@ -88,7 +88,7 @@ tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
     val sdkDirectory = layout.buildDirectory.dir("robolectric-sdk").get().asFile
     sdkDirectory.mkdirs()
     robolectricSdk.files.forEach { artifact ->
-      artifact.copyTo(java.io.File(sdkDirectory, artifact.name), overwrite = true)
+      artifact.copyTo(File(sdkDirectory, artifact.name), overwrite = true)
     }
     systemProperty("robolectric.offline", "true")
     systemProperty("robolectric.dependency.dir", sdkDirectory.absolutePath)
