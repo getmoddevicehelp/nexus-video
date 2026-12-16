@@ -85,7 +85,8 @@ object PublicPageResolver {
                 setRequestProperty("User-Agent", USER_AGENT)
                 setRequestProperty("Accept", "text/html,application/xhtml+xml,video/*,application/dash+xml,application/vnd.apple.mpegurl,*/*;q=0.8")
                 setRequestProperty("Accept-Language", "en-US,en;q=0.9")
-                setRequestProperty("Referer", "https://www.facebook.com/")
+                // Send the actual page origin; never leak a Facebook referrer to unrelated hosts.
+                setRequestProperty("Referer", pageOrigin(pageUrl))
             }
             connection.connect()
             if (connection.responseCode !in 200..299) return null
@@ -106,7 +107,7 @@ object PublicPageResolver {
                 val candidate = clean(raw, finalUrl) ?: continue
                 if (isExcludedProviderUrl(candidate)) continue
                 var format = StreamUrlValidator.detectFormat(candidate)
-                if (format == StreamFormat.STREAM) format = probeMediaType(candidate)
+                if (format == StreamFormat.STREAM) format = probeMediaType(candidate, finalUrl)
                 if (format != StreamFormat.STREAM) {
                     return ResolvedStream(candidate, format, titleFrom(candidate))
                 }
@@ -175,7 +176,11 @@ object PublicPageResolver {
         else -> StreamFormat.STREAM
     }
 
-    private fun probeMediaType(candidate: String): StreamFormat {
+    internal fun pageOrigin(pageUrl: String): String = runCatching {
+        URL(pageUrl).let { "${it.protocol}://${it.host}/" }
+    }.getOrDefault(pageUrl)
+
+    private fun probeMediaType(candidate: String, referer: String): StreamFormat {
         var probe: HttpURLConnection? = null
         try {
             probe = (URL(candidate).openConnection() as HttpURLConnection).apply {
@@ -184,6 +189,7 @@ object PublicPageResolver {
                 readTimeout = 5_000
                 requestMethod = "HEAD"
                 setRequestProperty("User-Agent", USER_AGENT)
+                setRequestProperty("Referer", referer)
             }
             probe.connect()
             val headFormat = formatFromContentType(probe.contentType.orEmpty().lowercase())
@@ -205,6 +211,7 @@ object PublicPageResolver {
                 requestMethod = "GET"
                 setRequestProperty("Range", "bytes=0-0")
                 setRequestProperty("User-Agent", USER_AGENT)
+                setRequestProperty("Referer", referer)
             }
             probe.connect()
             formatFromContentType(probe.contentType.orEmpty().lowercase())
