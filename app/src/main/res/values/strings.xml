@@ -1,18 +1,18 @@
 <resources>
     <string name="app_name">NEXUS VIDEO</string>
-    <string name="brand_subtitle">MP4 &amp; HLS M3U8 STREAM ENGINE</string>
-    <string name="hero_title">Paste &amp; Stream Instantly</string>
-    <string name="hero_subtitle">Direct MP4 progressive playback and adaptive HLS (.m3u8) streaming with offline caching.</string>
-    <string name="url_input_hint">Paste MP4 or M3U8 stream URL…</string>
+    <string name="brand_subtitle">VIDEO PLAYER • DIRECT LINK DOWNLOADER</string>
+    <string name="hero_title">Play &amp; Download Videos</string>
+    <string name="hero_subtitle">Play videos stored on your device or stream direct HTTPS MP4 and HLS links. Download supported direct media streams for offline playback.</string>
+    <string name="url_input_hint">Paste a direct video URL (MP4 / M3U8)…</string>
     <string name="action_paste">Paste</string>
     <string name="action_paste_and_play">Paste &amp; Play</string>
-    <string name="action_play_stream">Play Stream</string>
+    <string name="action_play_stream">Play Video</string>
     <string name="action_download">Download</string>
     <string name="action_clear_url">Clear URL</string>
-    <string name="tab_recent">Cloud</string>
-    <string name="tab_local">Local</string>
+    <string name="tab_recent">Recent</string>
+    <string name="tab_local">Local Videos</string>
     <string name="tab_downloads">Downloads</string>
-    <string name="sidebar_title">Folders &amp; Vault</string>
+    <string name="sidebar_title">Video Library</string>
     <string name="action_add_folder">Scan</string>
     <string name="action_new_folder">+ Folder</string>
     <string name="action_new_subfolder">+ Sub</string>
@@ -28,19 +28,19 @@
     <string name="msg_folder_created">Folder saved</string>
     <string name="msg_link_saved">Link saved to folder</string>
     <string name="msg_create_folder_first">Create a folder first before adding a sub-folder</string>
-    <string name="section_saved_links_header">Saved Folder Links</string>
+    <string name="section_saved_links_header">Saved Video Links</string>
     <string name="section_local_videos_header">Device Videos</string>
     <string name="empty_local_title">No Local Videos Added</string>
-    <string name="empty_local_subtitle">Scan a device folder, pick a video, or create a folder to organize saved HTTPS links.</string>
+    <string name="empty_local_subtitle">Scan a device folder or pick a video to play it in NEXUS VIDEO.</string>
     <string name="empty_sidebar_folders">No folders yet. Create a folder or scan a device directory.</string>
     <string name="player_loop_on">Loop: On</string>
     <string name="player_loop_off">Loop: Off</string>
     <string name="cd_loop">Toggle video loop</string>
     <string name="cd_sidebar_toggle">Toggle folders sidebar</string>
-    <string name="empty_recent_title">No Streams Yet</string>
-    <string name="empty_recent_subtitle">Paste any direct https:// .mp4 or .m3u8 URL above to play immediately or save for offline viewing.</string>
-    <string name="empty_downloads_title">Offline Vault Empty</string>
-    <string name="empty_downloads_subtitle">Tap Download on any MP4 or M3U8 stream to cache it via Media3 DownloadService.</string>
+    <string name="empty_recent_title">No Videos Played Yet</string>
+    <string name="empty_recent_subtitle">Paste a direct HTTPS MP4 or M3U8 video URL above, or choose a video from your device.</string>
+    <string name="empty_downloads_title">No Downloads Yet</string>
+    <string name="empty_downloads_subtitle">Download supported direct MP4 or HLS video streams to watch them offline.</string>
     <string name="badge_hls">M3U8 • HLS</string>
     <string name="badge_mp4">MP4</string>
     <string name="badge_stream">STREAM</string>
@@ -52,7 +52,7 @@
     <string name="status_failed">Download Failed</string>
     <string name="status_removing">Removing…</string>
     <string name="error_empty_clipboard">Clipboard is empty</string>
-    <string name="error_invalid_url">Enter a valid https:// MP4 or M3U8 URL</string>
+    <string name="error_invalid_url">Enter a valid HTTPS video URL (MP4, M3U8 or supported stream)</string>
     <string name="error_playback_failed">Playback error: %1$s</string>
     <string name="msg_download_started">Download queued in background</string>
     <string name="msg_preparing_hls">Preparing HLS tracks for download…</string>
@@ -65,7 +65,7 @@
     <string name="player_resize_fit">Fit</string>
     <string name="player_resize_fill">Fill</string>
     <string name="player_resize_zoom">Zoom</string>
-    <string name="player_buffering">Buffering stream…</string>
+    <string name="player_buffering">Buffering video…</string>
     <string name="player_offline_badge">OFFLINE</string>
     <string name="cd_back">Navigate back</string>
     <string name="cd_play_pause">Play or pause</string>
@@ -80,7 +80,7 @@
     <string name="cd_pause_resume_download">Pause or resume download</string>
     <string name="cd_app_logo">Nexus Video emblem</string>
     <string name="notification_channel_downloads_name">Video Downloads</string>
-    <string name="notification_channel_downloads_desc">Background MP4 and HLS M3U8 offline download progress</string>
+    <string name="notification_channel_downloads_desc">Background MP4 and HLS M3U8 download progress</string>
     <string name="notification_download_title">Nexus Video Downloads</string>
     <string name="sidebar_about_legal">About &amp; Legal</string>
     <string name="sidebar_about_meta">v1.0.0 • GETMODDEVICE</string>
@@ -94,8 +94,30 @@
     <string name="about_tab_privacy">Privacy Policy</string>
     <string name="about_tab_license">MIT License</string>
     <string name="cd_close_dialog">Close dialog</string>
-    <string name="legal_privacy_policy_body">ZERO DATA COLLECTION\nNEXUS VIDEO operates strictly as a client-side media playback engine. The application does not collect, transmit, sell, or share personal information, device identifiers, viewing history, or analytics.\n\n100% ON-DEVICE LOCAL STORAGE\nStream playback history, folders, sub-folders, and saved links are stored exclusively on your device inside an app-private Room SQLite database (nexus_video.db). Offline media downloads are cached inside app-private storage via AndroidX Media3. The app requests video-library access only when the Local Videos tab is opened for MediaStore discovery. Users may instead use the zero-permission Android Photo Picker or grant access to a chosen folder through the Storage Access Framework. Cloud backups are disabled (allowBackup=false).\n\nSTRICT HTTPS-ONLY NETWORK SECURITY\nTransport security enforces cleartextTrafficPermitted=false via network_security_config.xml. Network URLs require HTTPS prior to playback or caching.\n\nZERO THIRD-PARTY ADS OR TRACKERS\nNEXUS VIDEO contains zero advertising SDKs, zero tracking libraries, and zero telemetry beacons.\n\nCONTACT\ngetmoddeviceofficial@gmail.com\n© 2026 GETMODDEVICE. All rights reserved.</string>
-    <string name="legal_mit_license_body">MIT License\n\nCopyright (c) 2026 Md Jubair (GETMODDEVICE)\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</string>
+    <string name="legal_privacy_policy_body">ZERO DATA COLLECTION
+NEXUS VIDEO operates as an on-device video player and direct-link downloader. It does not use provider resolver APIs, API keys, cloud conversion services, analytics, or telemetry. The application does not collect, sell, or share personal information or viewing history.
+
+ON-DEVICE LOCAL STORAGE
+Playback history, folders, and saved links are stored on your device inside an app-private Room database. Offline downloads are managed by AndroidX Media3. Video-library access is requested only when you open Local Videos. You may instead use the Android Photo Picker or choose a folder through the Storage Access Framework. Cloud backups are disabled.
+
+DIRECT NETWORK ACCESS
+Network playback and downloads connect directly to the HTTPS media URL supplied by the user. The app does not resolve protected share pages or bypass sign-in, DRM, CAPTCHA, or access controls. Cleartext HTTP is disabled.
+
+ZERO THIRD-PARTY ADS OR TRACKERS
+NEXUS VIDEO contains no advertising SDKs, tracking libraries, or telemetry beacons.
+
+CONTACT
+getmoddeviceofficial@gmail.com
+© 2026 GETMODDEVICE. All rights reserved.</string>
+    <string name="legal_mit_license_body">MIT License
+
+Copyright (c) 2026 Md Jubair (GETMODDEVICE)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</string>
     <string name="about_brand_logo_desc">GETMODDEVICE official brand emblem</string>
     <string name="about_brand_getmod">GETMOD</string>
     <string name="about_brand_device">DEVICE</string>
