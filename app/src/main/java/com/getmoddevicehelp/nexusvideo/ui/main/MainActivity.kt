@@ -6,6 +6,7 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -13,9 +14,13 @@ import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.view.View
+import android.view.Gravity
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.TextView
+import android.view.inputmethod.InputMethodManager
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -46,6 +51,7 @@ import com.getmoddevicehelp.nexusvideo.ui.player.PlayerActivity
 import com.getmoddevicehelp.nexusvideo.ui.player.WebPageActivity
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -65,6 +71,7 @@ class MainActivity : AppCompatActivity() {
 
     private var pendingDownload: Triple<String, String, StreamFormat>? = null
     private var mediaPermissionRequestInFlight = false
+    private var searchQuery = ""
 
     private val mediaPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -91,6 +98,20 @@ class MainActivity : AppCompatActivity() {
     ) { uri ->
         if (uri != null) {
             lifecycleScope.launch {
+                val permissionSaved = runCatching {
+                    contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                }.isSuccess
+                if (permissionSaved) {
+                    val prefs = getSharedPreferences("nexus_local_library", MODE_PRIVATE)
+                    val saved = prefs.getStringSet("picked_video_uris", emptySet()).orEmpty().toMutableSet()
+                    saved.add(uri.toString())
+                    prefs.edit().putStringSet("picked_video_uris", saved).apply()
+                } else {
+                    showMessage("This provider did not allow persistent access. The picked video may not return after restart.")
+                }
                 val item = resolvePickedVideo(uri)
                 viewModel.addPickedLocalVideo(item)
             }
@@ -123,7 +144,9 @@ class MainActivity : AppCompatActivity() {
         applyEdgeToEdgeInsets()
         setupLists()
         setupInteractions()
+        setupVerticalRail()
         observeViewModel()
+        restorePersistedLocalContent()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -138,11 +161,12 @@ class MainActivity : AppCompatActivity() {
         val basePaddingBottom = resources.getDimensionPixelSize(R.dimen.main_scroll_padding_bottom)
         val basePaddingHorizontal =
             resources.getDimensionPixelSize(R.dimen.main_scroll_padding_horizontal)
+        val railInset = (78 * resources.displayMetrics.density).toInt()
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.rootContainer) { _, insets ->
             val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             binding.scrollMain.updatePadding(
-                left = basePaddingHorizontal + sysBars.left,
+                left = railInset + sysBars.left,
                 top = basePaddingTop + sysBars.top,
                 right = basePaddingHorizontal + sysBars.right,
                 bottom = basePaddingBottom + sysBars.bottom
@@ -193,7 +217,132 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun setupVerticalRail() {
+        val density = resources.displayMetrics.density
+        fun dp(value: Int) = (value * density).toInt()
+        var expanded = false
+        val rail = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(6), dp(10), dp(6), dp(10))
+            background = GradientDrawable().apply {
+                setColor(0xE61A2438.toInt())
+                cornerRadius = dp(22).toFloat()
+                setStroke(dp(1), 0x6658DDF5)
+            }
+            elevation = dp(12).toFloat()
+        }
+        val header = TextView(this).apply {
+            text = "☰"
+            gravity = Gravity.CENTER
+            textSize = 20f
+            setTextColor(0xFFFFFFFF.toInt())
+            setOnClickListener {
+                expanded = !expanded
+                rail.layoutParams = (rail.layoutParams as FrameLayout.LayoutParams).apply {
+                    width = dp(if (expanded) 142 else 58)
+                }
+                text = if (expanded) "NEXUS" else "☰"
+                rail.tag = expanded
+                for (index in 1 until rail.childCount) {
+                    val item = rail.getChildAt(index) as? TextView ?: continue
+                    val icon = item.getTag(R.id.tag_nav_icon) as? String ?: continue
+                    val label = item.getTag(R.id.tag_nav_label) as? String ?: continue
+                    item.text = if (expanded) "$icon  $label" else icon
+                    item.gravity = if (expanded) Gravity.CENTER_VERTICAL else Gravity.CENTER
+                }
+            }
+        }
+        rail.addView(header, LinearLayout.LayoutParams(-1, dp(46)))
+        val actions = listOf(
+            Triple("⌂", "Home", { viewModel.selectTab(MainTab.RECENT) }),
+            Triple("⌕", "Search", {
+                binding.etLibrarySearch.requestFocus()
+                (getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager)
+                    ?.showSoftInput(binding.etLibrarySearch, InputMethodManager.SHOW_IMPLICIT)
+            }),
+            Triple("▣", "Local", {
+                viewModel.selectTab(MainTab.LOCAL)
+                loadMediaStoreVideos()
+            }),
+            Triple("⇩", "Downloads", { viewModel.selectTab(MainTab.DOWNLOADS) }),
+            Triple("⚙", "About", { AboutLegalDialog.show(this) })
+        )
+        actions.forEach { (icon, label, action) ->
+            val item = TextView(this).apply {
+                text = icon
+                gravity = Gravity.CENTER
+                textSize = 18f
+                setTextColor(0xFFF3F7FF.toInt())
+                setPadding(dp(4), 0, dp(4), 0)
+                setBackground(GradientDrawable().apply {
+                    setColor(0x332D9CB8)
+                    cornerRadius = dp(14).toFloat()
+                })
+                setTag(R.id.tag_nav_icon, icon)
+                setTag(R.id.tag_nav_label, label)
+                contentDescription = label
+                setOnClickListener { action() }
+            }
+            val params = LinearLayout.LayoutParams(-1, dp(48)).apply {
+                topMargin = dp(6)
+            }
+            rail.addView(item, params)
+        }
+        binding.rootContainer.addView(
+            rail,
+            FrameLayout.LayoutParams(dp(58), -2, Gravity.START or Gravity.CENTER_VERTICAL).apply {
+                marginStart = dp(6)
+            }
+        )
+    }
+
+    private fun restorePersistedLocalContent() {
+        lifecycleScope.launch {
+            val repository = (application as NexusApplication).container.videoRepository
+            val savedFolders = runCatching { repository.savedFolders.first() }.getOrDefault(emptyList())
+            savedFolders.filter { it.treeUri.isNotBlank() }.forEach { saved ->
+                runCatching {
+                    val (scannedFolder, videos) = scanFolderTree(Uri.parse(saved.treeUri))
+                    viewModel.restoreLocalFolder(
+                        scannedFolder.copy(
+                            id = saved.id,
+                            name = saved.name,
+                            parentFolderId = saved.parentFolderId,
+                            treeUri = saved.treeUri
+                        ),
+                        videos.map { it.copy(folderId = saved.id, folderName = saved.name) }
+                    )
+                }
+            }
+
+            val prefs = getSharedPreferences("nexus_local_library", MODE_PRIVATE)
+            val savedUris = prefs.getStringSet("picked_video_uris", emptySet()).orEmpty().toList()
+            val invalidUris = mutableSetOf<String>()
+            savedUris.forEach { raw ->
+                val restored = runCatching { resolvePickedVideo(Uri.parse(raw)) }.getOrNull()
+                if (restored != null) {
+                    viewModel.addPickedLocalVideo(restored)
+                } else {
+                    invalidUris.add(raw)
+                }
+            }
+            if (invalidUris.isNotEmpty()) {
+                val remaining = savedUris.toMutableSet().apply { removeAll(invalidUris) }
+                prefs.edit().putStringSet("picked_video_uris", remaining).apply()
+            }
+            if (savedFolders.any { it.treeUri.isNotBlank() } || savedUris.isNotEmpty()) {
+                viewModel.selectTab(MainTab.LOCAL)
+            }
+        }
+    }
+
     private fun setupInteractions() {
+        binding.etLibrarySearch.doAfterTextChanged { editable ->
+            searchQuery = editable?.toString().orEmpty()
+            renderState(viewModel.uiState.value)
+        }
+
         binding.etStreamUrl.doAfterTextChanged { editable ->
             val value = editable?.toString().orEmpty()
             viewModel.onUrlInputChanged(value)
@@ -439,30 +588,44 @@ class MainActivity : AppCompatActivity() {
         binding.sectionDownloads.visibility =
             if (state.activeTab == MainTab.DOWNLOADS) View.VISIBLE else View.GONE
 
-        recentAdapter.submitList(state.recentStreams)
+        val query = searchQuery.trim().lowercase()
+        val recent = state.recentStreams.filter {
+            query.isBlank() || it.title.lowercase().contains(query) || it.url.lowercase().contains(query)
+        }
+        val links = state.savedLinks.filter {
+            query.isBlank() || it.title.lowercase().contains(query) || it.url.lowercase().contains(query)
+        }
+        val videos = state.localVideos.filter {
+            query.isBlank() || it.title.lowercase().contains(query) || it.folderName.lowercase().contains(query)
+        }
+        val downloads = state.downloads.filter {
+            query.isBlank() || it.title.lowercase().contains(query) || it.url.lowercase().contains(query)
+        }
+
+        recentAdapter.submitList(recent)
         binding.layoutEmptyRecent.visibility =
-            if (state.recentStreams.isEmpty()) View.VISIBLE else View.GONE
+            if (recent.isEmpty()) View.VISIBLE else View.GONE
 
         binding.expandableSidebar.submitFolders(state.localFolders, state.selectedFolderId)
 
-        savedLinksAdapter.submitList(state.savedLinks)
+        savedLinksAdapter.submitList(links)
         binding.tvSavedLinksHeader.visibility =
-            if (state.savedLinks.isNotEmpty()) View.VISIBLE else View.GONE
+            if (links.isNotEmpty()) View.VISIBLE else View.GONE
         binding.rvSavedLinks.visibility =
-            if (state.savedLinks.isNotEmpty()) View.VISIBLE else View.GONE
+            if (links.isNotEmpty()) View.VISIBLE else View.GONE
 
-        localVideosAdapter.submitList(state.localVideos)
+        localVideosAdapter.submitList(videos)
         binding.tvLocalVideosHeader.visibility =
-            if (state.localVideos.isNotEmpty()) View.VISIBLE else View.GONE
+            if (videos.isNotEmpty()) View.VISIBLE else View.GONE
         binding.rvLocalVideos.visibility =
-            if (state.localVideos.isNotEmpty()) View.VISIBLE else View.GONE
+            if (videos.isNotEmpty()) View.VISIBLE else View.GONE
 
         binding.layoutEmptyLocal.visibility =
-            if (state.localVideos.isEmpty() && state.savedLinks.isEmpty()) View.VISIBLE else View.GONE
+            if (videos.isEmpty() && links.isEmpty()) View.VISIBLE else View.GONE
 
-        downloadsAdapter.submitList(state.downloads)
+        downloadsAdapter.submitList(downloads)
         binding.layoutEmptyDownloads.visibility =
-            if (state.downloads.isEmpty()) View.VISIBLE else View.GONE
+            if (downloads.isEmpty()) View.VISIBLE else View.GONE
     }
 
     private fun loadMediaStoreVideos() {
