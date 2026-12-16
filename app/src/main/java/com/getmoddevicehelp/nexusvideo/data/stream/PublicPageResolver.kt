@@ -171,6 +171,7 @@ object PublicPageResolver {
         type.contains("dash+xml") -> StreamFormat.DASH_MPD
         type.contains("mpegurl") -> StreamFormat.HLS_M3U8
         type.startsWith("video/") && type.contains("mp4") -> StreamFormat.MP4
+        type.startsWith("video/webm") -> StreamFormat.WEBM
         else -> StreamFormat.STREAM
     }
 
