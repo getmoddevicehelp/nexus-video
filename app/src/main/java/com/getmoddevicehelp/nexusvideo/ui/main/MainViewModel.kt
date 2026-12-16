@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.net.URI
 
 data class LocalLibraryState(
     val folders: List<LocalFolderItem> = emptyList(),
@@ -57,6 +58,7 @@ sealed interface MainEffect {
         val format: StreamFormat
     ) : MainEffect
 
+    data class OpenWebPage(val url: String, val title: String) : MainEffect
     data class ShowMessage(val message: String) : MainEffect
     data class RequestDownload(
         val url: String,
@@ -393,9 +395,19 @@ class MainViewModel(
 
     private fun playValidatedStream(url: String, title: String, format: StreamFormat) {
         viewModelScope.launch {
+            if (isFacebookVideoPage(url)) {
+                _effects.emit(MainEffect.OpenWebPage(url, title))
+                return@launch
+            }
             repository.recordStreamPlayback(url, title, format)
             _effects.emit(MainEffect.OpenPlayer(url, title, format))
         }
+    }
+
+    private fun isFacebookVideoPage(rawUrl: String): Boolean {
+        val host = runCatching { URI(rawUrl).host?.lowercase() }.getOrNull() ?: return false
+        return host == "facebook.com" || host.endsWith(".facebook.com") ||
+            host == "fb.watch" || host.endsWith(".fb.watch")
     }
 
     class Factory(private val repository: VideoRepository) : ViewModelProvider.Factory {
