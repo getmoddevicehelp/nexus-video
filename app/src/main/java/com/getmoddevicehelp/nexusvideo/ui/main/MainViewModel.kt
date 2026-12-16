@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.getmoddevicehelp.nexusvideo.data.repository.VideoRepository
 import com.getmoddevicehelp.nexusvideo.data.stream.PublicPageResolver
 import com.getmoddevicehelp.nexusvideo.domain.model.DownloadItemUi
+import com.getmoddevicehelp.nexusvideo.domain.model.DownloadStatus
 import com.getmoddevicehelp.nexusvideo.domain.model.LocalFolderItem
 import com.getmoddevicehelp.nexusvideo.domain.model.LocalVideoItem
 import com.getmoddevicehelp.nexusvideo.domain.model.MainTab
@@ -420,7 +421,15 @@ class MainViewModel(
     }
 
     fun onPlayDownload(item: DownloadItemUi) {
-        playValidatedStream(item.url, item.title, item.format)
+        if (item.status == DownloadStatus.COMPLETED) {
+            // A completed DownloadManager entry is already a verified offline resource.
+            // Do not send it through a public-page resolver or require network access.
+            viewModelScope.launch {
+                _effects.emit(MainEffect.OpenPlayer(item.url, item.title, item.format))
+            }
+        } else {
+            playValidatedStream(item.url, item.title, item.format)
+        }
     }
 
     fun onTogglePauseResumeDownload(item: DownloadItemUi) {
@@ -433,6 +442,15 @@ class MainViewModel(
 
     private fun playValidatedStream(url: String, title: String, format: StreamFormat) {
         viewModelScope.launch {
+            // Android content/file URIs are local media, not web pages. Keep them on
+            // Media3's content/file DataSource path instead of invoking URL resolvers.
+            if (url.startsWith("content://", ignoreCase = true) ||
+                url.startsWith("file://", ignoreCase = true)
+            ) {
+                _effects.emit(MainEffect.OpenPlayer(url, title, format))
+                return@launch
+            }
+
             val resolved = PublicPageResolver.resolve(url)
             if (resolved == null) {
                 _effects.emit(MainEffect.ShowMessage("সরাসরি playable MP4/HLS/DASH stream পাওয়া যায়নি। Public page resolver শুধু প্রকাশ্য media URL ধরতে পারে; login/DRM/anti-bot সুরক্ষা bypass করে না।"))
