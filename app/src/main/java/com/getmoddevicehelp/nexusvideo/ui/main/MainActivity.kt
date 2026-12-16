@@ -246,8 +246,9 @@ class MainActivity : AppCompatActivity() {
                 rail.tag = expanded
                 for (index in 1 until rail.childCount) {
                     val item = rail.getChildAt(index) as? TextView ?: continue
-                    val icon = item.getTag(R.id.tag_nav_icon) as? String ?: continue
-                    val label = item.getTag(R.id.tag_nav_label) as? String ?: continue
+                    val labels = item.tag as? Pair<*, *> ?: continue
+                    val icon = labels.first as? String ?: continue
+                    val label = labels.second as? String ?: continue
                     item.text = if (expanded) "$icon  $label" else icon
                     item.gravity = if (expanded) Gravity.CENTER_VERTICAL else Gravity.CENTER
                 }
@@ -279,8 +280,7 @@ class MainActivity : AppCompatActivity() {
                     setColor(0x332D9CB8)
                     cornerRadius = dp(14).toFloat()
                 })
-                setTag(R.id.tag_nav_icon, icon)
-                setTag(R.id.tag_nav_label, label)
+                tag = icon to label
                 contentDescription = label
                 setOnClickListener { action() }
             }
