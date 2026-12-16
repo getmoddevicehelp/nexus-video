@@ -14,7 +14,7 @@ NEXUS VIDEO is an API-free client application. It does not require provider API 
 
 ## Important link limitation
 
-The app plays or downloads a media URL that the server makes directly available to the device. A provider's share-page URL is not necessarily a media URL. TeraBox, Flezen, Diskwala, and other share pages are not resolved by this app; no provider-specific resolver API is called. If a link requires a provider app, login, DRM license, CAPTCHA, or a protected session, it may not play or download. NEXUS VIDEO does not bypass those controls.
+The app plays or downloads supported direct media URLs that the server makes available to the device. TeraBox (including common mirrors), Flezen, and Diskwala share/media hosts are explicitly excluded and are not sent to the generic page extractor. No dedicated resolver, provider API, or third-party resolver service is included for these providers. Other share-page URLs are not guaranteed to be media URLs. Links requiring a provider app, login, DRM license, CAPTCHA, or a protected session may not play or download. NEXUS VIDEO does not bypass those controls.
 
 ## Technical stack
 
