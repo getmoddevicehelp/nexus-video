@@ -64,11 +64,16 @@
         android:gravity="center"
         android:orientation="vertical"
         android:padding="16dp">
-        <ImageView
+        <TextView
             android:layout_width="76dp"
             android:layout_height="76dp"
+            android:background="@drawable/bg_speed_chip_selected"
+            android:gravity="center"
             android:contentDescription="@string/about_brand_logo_desc"
-            android:src="@drawable/ic_launcher_foreground" />
+            android:text="GM"
+            android:textColor="@color/nexus_cyan"
+            android:textSize="26sp"
+            android:textStyle="bold" />
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -104,8 +109,24 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:background="@drawable/bg_glass_card"
-        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:padding="14dp">
+        <TextView
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_glass_pill"
+            android:gravity="center"
+            android:text="MJ"
+            android:textColor="@color/nexus_cyan"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
         <TextView
             android:id="@+id/tvAboutDeveloperCredit"
             android:layout_width="match_parent"
@@ -122,6 +143,7 @@
             android:text="@string/about_copyright"
             android:textColor="@color/text_secondary"
             android:textSize="12sp" />
+        </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
