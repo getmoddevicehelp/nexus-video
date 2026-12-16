@@ -31,6 +31,15 @@ class StreamUrlValidatorTest {
     }
 
     @Test
+    fun `detects direct WebM URLs`() {
+        val result = StreamUrlValidator.normalizeAndValidate(
+            "https://cdn.example.com/videos/sample.webm?token=abc"
+        )
+        assertTrue(result is StreamValidationResult.Valid)
+        assertEquals(StreamFormat.WEBM, (result as StreamValidationResult.Valid).format)
+    }
+
+    @Test
     fun `detects DASH MPD manifest URLs`() {
         val result = StreamUrlValidator.normalizeAndValidate(
             "https://cdn.example.com/adaptive/manifest.mpd?token=abc"
