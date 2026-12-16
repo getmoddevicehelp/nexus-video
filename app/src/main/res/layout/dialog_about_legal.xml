@@ -59,7 +59,7 @@
     <WebView
         android:id="@+id/webAboutBrand"
         android:layout_width="match_parent"
-        android:layout_height="430dp"
+        android:layout_height="260dp"
         android:layout_marginTop="12dp"
         android:background="#060911"
         android:overScrollMode="never" />
@@ -102,7 +102,7 @@
     <ScrollView
         android:id="@+id/scrollLegalDocument"
         android:layout_width="match_parent"
-        android:layout_height="220dp"
+        android:layout_height="140dp"
         android:layout_marginTop="10dp"
         android:background="@drawable/bg_glass_input"
         android:fadeScrollbars="false"
