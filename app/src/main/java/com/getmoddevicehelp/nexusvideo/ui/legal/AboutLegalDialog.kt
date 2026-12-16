@@ -4,6 +4,9 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.view.WindowManager
 import androidx.core.content.ContextCompat
 import com.getmoddevicehelp.nexusvideo.R
 import com.getmoddevicehelp.nexusvideo.databinding.DialogAboutLegalBinding
@@ -78,7 +81,20 @@ object AboutLegalDialog {
             dialog.dismiss()
         }
 
+        dialog.setCanceledOnTouchOutside(true)
+        dialog.setOnShowListener {
+            dialog.window?.apply {
+                addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                setDimAmount(0.82f)
+                setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            }
+        }
         dialog.show()
+        dialog.window?.apply {
+            addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            setDimAmount(0.82f)
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        }
         return dialog
     }
 }
