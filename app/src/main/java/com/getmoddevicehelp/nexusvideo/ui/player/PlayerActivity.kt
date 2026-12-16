@@ -271,6 +271,7 @@ class PlayerActivity : AppCompatActivity() {
         val typedMediaItem = when (state.format) {
             StreamFormat.HLS_M3U8 -> mediaItem.buildUpon().setMimeType(MimeTypes.APPLICATION_M3U8).build()
             StreamFormat.MP4 -> mediaItem.buildUpon().setMimeType(MimeTypes.VIDEO_MP4).build()
+            StreamFormat.WEBM -> mediaItem.buildUpon().setMimeType(MimeTypes.VIDEO_WEBM).build()
             StreamFormat.DASH_MPD -> mediaItem.buildUpon().setMimeType(MimeTypes.APPLICATION_MPD).build()
             StreamFormat.STREAM -> mediaItem
         }
@@ -460,6 +461,14 @@ class PlayerActivity : AppCompatActivity() {
                             binding.tvPlayerFormatBadge.text = "DASH"
                             binding.tvPlayerFormatBadge.setBackgroundResource(R.drawable.bg_badge_hls)
                             binding.tvPlayerFormatBadge.setTextColor(ContextCompat.getColor(this@PlayerActivity, R.color.nexus_violet))
+                        }
+
+                        StreamFormat.WEBM -> {
+                            binding.tvPlayerFormatBadge.text = "WEBM"
+                            binding.tvPlayerFormatBadge.setBackgroundResource(R.drawable.bg_badge_mp4)
+                            binding.tvPlayerFormatBadge.setTextColor(
+                                ContextCompat.getColor(this@PlayerActivity, R.color.nexus_cyan)
+                            )
                         }
 
                         StreamFormat.MP4 -> {
