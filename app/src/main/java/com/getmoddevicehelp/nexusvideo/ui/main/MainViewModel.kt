@@ -251,6 +251,16 @@ class MainViewModel(
         }
     }
 
+    fun restoreLocalFolder(folder: LocalFolderItem, videos: List<LocalVideoItem>) {
+        localLibrary.update { state ->
+            val folders = (state.folders.filterNot { it.id == folder.id } + folder)
+                .sortedBy { it.name.lowercase() }
+            val restoredVideos = (state.allVideos.filterNot { it.folderId == folder.id } + videos)
+                .distinctBy { it.uri }
+            state.copy(folders = folders, allVideos = restoredVideos)
+        }
+    }
+
     fun addLocalFolder(folder: LocalFolderItem, videos: List<LocalVideoItem>) {
         localLibrary.update { state ->
             val mergedFolders = (state.folders.filterNot { it.id == folder.id } + folder)
