@@ -271,6 +271,7 @@ class PlayerActivity : AppCompatActivity() {
         val typedMediaItem = when (state.format) {
             StreamFormat.HLS_M3U8 -> mediaItem.buildUpon().setMimeType(MimeTypes.APPLICATION_M3U8).build()
             StreamFormat.MP4 -> mediaItem.buildUpon().setMimeType(MimeTypes.VIDEO_MP4).build()
+            StreamFormat.DASH_MPD -> mediaItem.buildUpon().setMimeType(MimeTypes.APPLICATION_MPD).build()
             StreamFormat.STREAM -> mediaItem
         }
         player.setMediaItem(typedMediaItem)
@@ -455,6 +456,12 @@ class PlayerActivity : AppCompatActivity() {
                             )
                         }
 
+                        StreamFormat.DASH_MPD -> {
+                            binding.tvPlayerFormatBadge.text = "DASH"
+                            binding.tvPlayerFormatBadge.setBackgroundResource(R.drawable.bg_badge_hls)
+                            binding.tvPlayerFormatBadge.setTextColor(ContextCompat.getColor(this@PlayerActivity, R.color.nexus_violet))
+                        }
+
                         StreamFormat.MP4 -> {
                             binding.tvPlayerFormatBadge.text = getString(R.string.badge_mp4)
                             binding.tvPlayerFormatBadge.setBackgroundResource(R.drawable.bg_badge_mp4)
@@ -619,7 +626,7 @@ class PlayerActivity : AppCompatActivity() {
         val state = viewModel.uiState.value
         val app = application as NexusApplication
         app.container.videoRepository.startDownload(state.url, state.title, state.format)
-        val msg = if (state.format == StreamFormat.HLS_M3U8) {
+        val msg = if (state.format == StreamFormat.HLS_M3U8 || state.format == StreamFormat.DASH_MPD) {
             getString(R.string.msg_preparing_hls)
         } else {
             getString(R.string.msg_download_started)
