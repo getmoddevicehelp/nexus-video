@@ -1,0 +1,30 @@
+package com.getmoddevicehelp.nexusvideo.data.stream
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PublicPageResolverTest {
+
+    @Test
+    fun `extracts OpenGraph video when content attribute comes first`() {
+        val html = """<meta content="https://cdn.example.test/movie.mp4?token=1&amp;x=2" property="og:video:secure_url">"""
+        val result = PublicPageResolver.extractCandidates(html)
+        assertEquals(1, result.size)
+        assertEquals("https://cdn.example.test/movie.mp4?token=1&x=2", result.first())
+    }
+
+    @Test
+    fun `extracts video and source data attributes`() {
+        val html = """<video><source data-src="https://cdn.example.test/master.m3u8"></video>"""
+        val result = PublicPageResolver.extractCandidates(html)
+        assertTrue(result.contains("https://cdn.example.test/master.m3u8"))
+    }
+
+    @Test
+    fun `extracts escaped Facebook style JSON video URL`() {
+        val html = """{"playable_url":"https:\/\/cdn.example.test\/clip.mp4?sig=abc"}"""
+        val result = PublicPageResolver.extractCandidates(html)
+        assertTrue(result.any { it.contains("cdn.example.test") && it.contains("clip.mp4") })
+    }
+}
