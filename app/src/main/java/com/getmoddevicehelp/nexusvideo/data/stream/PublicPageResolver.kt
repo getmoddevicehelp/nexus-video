@@ -4,21 +4,31 @@ import com.getmoddevicehelp.nexusvideo.domain.model.StreamFormat
 import com.getmoddevicehelp.nexusvideo.domain.util.StreamUrlValidator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
 data class ResolvedStream(val url: String, val format: StreamFormat, val title: String)
 
 object PublicPageResolver {
+    private const val MAX_PAGE_BYTES = 2_500_000
+    private const val USER_AGENT =
+        "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36"
+
     /**
-     * Resolves publicly exposed HTML video metadata only. It does not sign in, defeat
-     * anti-bot checks, decrypt protected links, or bypass DRM.
+     * Extracts media URLs that the provider publicly exposes in redirects, response
+     * content types, OpenGraph metadata, video/source tags, or page JSON.
+     *
+     * It deliberately does not log in, defeat CAPTCHA/anti-bot checks, call private
+     * undocumented endpoints, or bypass DRM. Some providers require their own app
+     * or an authorized resolver service and therefore cannot be resolved on-device.
      */
     suspend fun resolve(pageUrl: String): ResolvedStream? = withContext(Dispatchers.IO) {
         val initialFormat = StreamUrlValidator.detectFormat(pageUrl)
         if (initialFormat != StreamFormat.STREAM) {
             return@withContext ResolvedStream(pageUrl, initialFormat, titleFrom(pageUrl))
         }
+
         var connection: HttpURLConnection? = null
         try {
             connection = (URL(pageUrl).openConnection() as HttpURLConnection).apply {
@@ -26,36 +36,30 @@ object PublicPageResolver {
                 connectTimeout = 12_000
                 readTimeout = 15_000
                 requestMethod = "GET"
-                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36")
-                setRequestProperty("Accept", "text/html,application/xhtml+xml,video/*,*/*;q=0.8")
+                setRequestProperty("User-Agent", USER_AGENT)
+                setRequestProperty("Accept", "text/html,application/xhtml+xml,video/*,application/dash+xml,application/vnd.apple.mpegurl,*/*;q=0.8")
             }
             connection.connect()
+            if (connection.responseCode !in 200..299) return@withContext null
+
             val finalUrl = connection.url.toString()
             val type = connection.contentType.orEmpty().lowercase()
-            if (type.startsWith("video/") || type.contains("application/vnd.apple.mpegurl") ||
-                type.contains("application/x-mpegurl") || type.contains("application/dash+xml")) {
-                val format = StreamUrlValidator.detectFormat(finalUrl)
-                    .takeIf { it != StreamFormat.STREAM } ?: when {
-                        type.contains("dash") -> StreamFormat.DASH_MPD
-                        type.contains("mpegurl") -> StreamFormat.HLS_M3U8
-                        type.contains("mp4") -> StreamFormat.MP4
-                        else -> StreamFormat.STREAM
-                    }
-                if (format != StreamFormat.STREAM) return@withContext ResolvedStream(finalUrl, format, titleFrom(finalUrl))
+            val responseFormat = formatFromContentType(type)
+            if (responseFormat != StreamFormat.STREAM) {
+                return@withContext ResolvedStream(finalUrl, responseFormat, titleFrom(finalUrl))
             }
-            if (!type.contains("html") && !type.contains("xml") && !type.contains("text/")) return@withContext ResolvedStream(finalUrl, StreamFormat.STREAM, titleFrom(finalUrl))
-            val html = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText().take(2_500_000) }
-            val candidates = listOf(
-                Regex("""(?is)<meta[^>]+(?:property|name)=["'](?:og:video:secure_url|og:video:url|og:video|twitter:player:stream)["'][^>]+content=["']([^"']+)["']"""),
-                Regex("""(?is)<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:video:secure_url|og:video:url|og:video|twitter:player:stream)["']"""),
-                Regex("""(?is)<(?:video|source)[^>]+src=["']([^"']+)["']"""),
-                Regex("""(?is)["'](?:video_url|play_url|download_url|src|file)["']\s*:\s*["'](https?:\\?/\\?/[^"']+)["']""")
-            ).flatMap { regex -> regex.findAll(html).map { it.groupValues[1] }.toList() }
-            for (raw in candidates) {
+            if (!type.contains("html") && !type.contains("xml") && !type.contains("text/")) {
+                return@withContext null
+            }
+
+            val html = readLimited(connection.inputStream, MAX_PAGE_BYTES)
+            for (raw in extractCandidates(html)) {
                 val candidate = clean(raw, finalUrl) ?: continue
                 var format = StreamUrlValidator.detectFormat(candidate)
                 if (format == StreamFormat.STREAM) format = probeMediaType(candidate)
-                if (format != StreamFormat.STREAM) return@withContext ResolvedStream(candidate, format, titleFrom(candidate))
+                if (format != StreamFormat.STREAM) {
+                    return@withContext ResolvedStream(candidate, format, titleFrom(candidate))
+                }
             }
             null
         } catch (_: Exception) {
@@ -65,24 +69,79 @@ object PublicPageResolver {
         }
     }
 
+    internal fun extractCandidates(html: String): List<String> {
+        val found = linkedSetOf<String>()
+        val videoMetaKeys = setOf(
+            "og:video", "og:video:url", "og:video:secure_url",
+            "twitter:player:stream", "twitter:player:stream:content_type"
+        )
+        val tagRegex = Regex("""(?is)<meta\\b[^>]*>""")
+        val attrRegex = Regex("""(?is)([a-z_:][-a-z0-9_:.]*)\\s*=\\s*(['"])(.*?)\\2""")
+        tagRegex.findAll(html).forEach { match ->
+            val attrs = attrRegex.findAll(match.value).associate {
+                it.groupValues[1].lowercase() to decodeHtml(it.groupValues[3])
+            }
+            val key = (attrs["property"] ?: attrs["name"] ?: "").lowercase()
+            if (key in videoMetaKeys) attrs["content"]?.let(found::add)
+        }
+
+        val mediaTagRegex = Regex("""(?is)<(?:video|source)\\b[^>]*>""")
+        mediaTagRegex.findAll(html).forEach { match ->
+            val attrs = attrRegex.findAll(match.value).associate {
+                it.groupValues[1].lowercase() to decodeHtml(it.groupValues[3])
+            }
+            listOf("src", "data-src", "data-video-src").forEach { key ->
+                attrs[key]?.let(found::add)
+            }
+        }
+
+        val jsonKeys = Regex(
+            """(?is)["'](?:playable_url|browser_native_hd_url|browser_native_sd_url|video_url|play_url|download_url|durl|file|src)["']\\s*:\\s*["']((?:https?:)?(?:\\\\/|/)[^"']+)["']"""
+        )
+        jsonKeys.findAll(html).forEach { found.add(decodeHtml(it.groupValues[1])) }
+        return found.filter { it.isNotBlank() }
+    }
+
+    private fun formatFromContentType(type: String): StreamFormat = when {
+        type.contains("dash+xml") -> StreamFormat.DASH_MPD
+        type.contains("mpegurl") -> StreamFormat.HLS_M3U8
+        type.startsWith("video/") && type.contains("mp4") -> StreamFormat.MP4
+        else -> StreamFormat.STREAM
+    }
+
     private fun probeMediaType(candidate: String): StreamFormat {
         var probe: HttpURLConnection? = null
-        return try {
+        try {
             probe = (URL(candidate).openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = true
                 connectTimeout = 5_000
                 readTimeout = 5_000
                 requestMethod = "HEAD"
-                setRequestProperty("User-Agent", "NexusVideo/1.0 (Android)")
+                setRequestProperty("User-Agent", USER_AGENT)
             }
             probe.connect()
-            val type = probe.contentType.orEmpty().lowercase()
-            when {
-                type.contains("dash+xml") -> StreamFormat.DASH_MPD
-                type.contains("mpegurl") -> StreamFormat.HLS_M3U8
-                type.startsWith("video/") && type.contains("mp4") -> StreamFormat.MP4
-                else -> StreamFormat.STREAM
+            val headFormat = formatFromContentType(probe.contentType.orEmpty().lowercase())
+            if (headFormat != StreamFormat.STREAM) return headFormat
+            if (probe.responseCode != HttpURLConnection.HTTP_BAD_METHOD &&
+                probe.responseCode != HttpURLConnection.HTTP_NOT_IMPLEMENTED) return StreamFormat.STREAM
+        } catch (_: Exception) {
+            // Some CDNs reject HEAD. Retry with a one-byte range request below.
+        } finally {
+            probe?.disconnect()
+        }
+
+        probe = null
+        return try {
+            probe = (URL(candidate).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = true
+                connectTimeout = 5_000
+                readTimeout = 5_000
+                requestMethod = "GET"
+                setRequestProperty("Range", "bytes=0-0")
+                setRequestProperty("User-Agent", USER_AGENT)
             }
+            probe.connect()
+            formatFromContentType(probe.contentType.orEmpty().lowercase())
         } catch (_: Exception) {
             StreamFormat.STREAM
         } finally {
@@ -90,12 +149,36 @@ object PublicPageResolver {
         }
     }
 
+    private fun readLimited(input: java.io.InputStream, limit: Int): String {
+        input.use { stream ->
+            val output = ByteArrayOutputStream()
+            val buffer = ByteArray(8 * 1024)
+            var remaining = limit
+            while (remaining > 0) {
+                val count = stream.read(buffer, 0, minOf(buffer.size, remaining))
+                if (count <= 0) break
+                output.write(buffer, 0, count)
+                remaining -= count
+            }
+            return output.toString(Charsets.UTF_8.name())
+        }
+    }
+
     private fun clean(raw: String, base: String): String? = runCatching {
-        var value = raw.trim().replace("\\/", "/").replace("&amp;", "&")
-            .replace("\\u0026", "&").replace("\\u003d", "=")
+        val value = decodeHtml(raw.trim())
+            .replace("\\\\/", "/")
+            .replace("\\\\u0026", "&")
+            .replace("\\\\u003d", "=")
         val resolved = URL(URL(base), value).toString()
         if (resolved.startsWith("https://") || resolved.startsWith("http://")) resolved else null
     }.getOrNull()
+
+    private fun decodeHtml(value: String): String = value
+        .replace("&amp;", "&")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
 
     private fun titleFrom(url: String): String = runCatching {
         URL(url).path.substringAfterLast('/').ifBlank { URL(url).host }
