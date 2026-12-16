@@ -166,15 +166,15 @@ object PublicPageResolver {
 
     private fun clean(raw: String, base: String): String? = runCatching {
         val value = decodeHtml(raw.trim())
-            .replace("\\\\/", "/")
-            .replace("\\\\u0026", "&")
-            .replace("\\\\u003d", "=")
+            .replace("\\/", "/")
+            .replace("\\u0026", "&")
+            .replace("\\u003d", "=")
         val resolved = URL(URL(base), value).toString()
         if (resolved.startsWith("https://") || resolved.startsWith("http://")) resolved else null
     }.getOrNull()
 
     private fun decodeHtml(value: String): String = value
-        .replace("&amp;", "&")
+            .replace("\\u0026", "&")
         .replace("&quot;", "\"")
         .replace("&#39;", "'")
         .replace("&lt;", "<")
