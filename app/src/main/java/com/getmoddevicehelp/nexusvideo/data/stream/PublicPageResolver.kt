@@ -59,10 +59,11 @@ object PublicPageResolver {
      * endpoints. Try the original URL first, then public mobile page variants.
      * No cookies, account login, private GraphQL endpoints, or protection bypass.
      */
-    private fun pageRequestUrls(rawUrl: String): List<String> {
+    internal fun pageRequestUrls(rawUrl: String): List<String> {
         val original = runCatching { URL(rawUrl) }.getOrNull() ?: return listOf(rawUrl)
         val host = original.host.lowercase().removePrefix("www.")
-        val isFacebook = host == "facebook.com" || host.endsWith(".facebook.com")
+        val isFacebook = host == "facebook.com" || host.endsWith(".facebook.com") ||
+            host == "fb.watch" || host.endsWith(".fb.watch")
         if (!isFacebook) return listOf(rawUrl)
 
         val urls = linkedSetOf(rawUrl)
