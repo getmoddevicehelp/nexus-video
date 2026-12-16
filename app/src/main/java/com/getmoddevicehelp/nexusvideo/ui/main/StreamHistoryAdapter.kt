@@ -55,6 +55,12 @@ class StreamHistoryAdapter(
                     binding.tvFormatBadge.setTextColor(ContextCompat.getColor(ctx, R.color.nexus_violet))
                 }
 
+                StreamFormat.WEBM -> {
+                    binding.tvFormatBadge.text = "WEBM"
+                    binding.tvFormatBadge.setBackgroundResource(R.drawable.bg_badge_mp4)
+                    binding.tvFormatBadge.setTextColor(ContextCompat.getColor(ctx, R.color.nexus_cyan))
+                }
+
                 StreamFormat.MP4 -> {
                     binding.tvFormatBadge.text = ctx.getString(R.string.badge_mp4)
                     binding.tvFormatBadge.setBackgroundResource(R.drawable.bg_badge_mp4)
