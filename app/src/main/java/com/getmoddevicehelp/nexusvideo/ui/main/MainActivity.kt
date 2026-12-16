@@ -814,7 +814,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun dispatchDownload(url: String, title: String, format: StreamFormat) {
         viewModel.enqueueValidatedDownload(url, title, format)
-        val msg = if (format == StreamFormat.HLS_M3U8) {
+        val msg = if (format == StreamFormat.HLS_M3U8 || format == StreamFormat.DASH_MPD) {
             getString(R.string.msg_preparing_hls)
         } else {
             getString(R.string.msg_download_started)
