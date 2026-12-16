@@ -31,6 +31,15 @@ class StreamUrlValidatorTest {
     }
 
     @Test
+    fun `detects DASH MPD manifest URLs`() {
+        val result = StreamUrlValidator.normalizeAndValidate(
+            "https://cdn.example.com/adaptive/manifest.mpd?token=abc"
+        )
+        assertTrue(result is StreamValidationResult.Valid)
+        assertEquals(StreamFormat.DASH_MPD, (result as StreamValidationResult.Valid).format)
+    }
+
+    @Test
     fun `rejects empty and unsupported scheme urls`() {
         val empty = StreamUrlValidator.normalizeAndValidate("   ")
         assertEquals(StreamValidationResult.Invalid(ValidationError.EMPTY), empty)
