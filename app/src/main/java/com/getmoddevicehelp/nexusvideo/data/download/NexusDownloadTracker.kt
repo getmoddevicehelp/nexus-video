@@ -2,6 +2,9 @@ package com.getmoddevicehelp.nexusvideo.data.download
 
 import android.content.Context
 import android.net.Uri
+import android.provider.DocumentsContract
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.cache.CacheDataSource
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -17,6 +20,7 @@ import com.getmoddevicehelp.nexusvideo.domain.model.DownloadStatus
 import com.getmoddevicehelp.nexusvideo.domain.model.StreamFormat
 import com.getmoddevicehelp.nexusvideo.domain.util.StreamUrlValidator
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -46,6 +50,7 @@ class NexusDownloadTracker(private val context: Context) {
     val events: SharedFlow<String> = _events.asSharedFlow()
 
     private var pollingJob: Job? = null
+    private val exportingIds = ConcurrentHashMap.newKeySet<String>()
 
     private val listener = object : DownloadManager.Listener {
         override fun onInitialized(downloadManager: DownloadManager) {
@@ -59,6 +64,9 @@ class NexusDownloadTracker(private val context: Context) {
         ) {
             refreshDownloads()
             ensureProgressPolling()
+            if (download.state == Download.STATE_COMPLETED) {
+                exportCompletedMp4(download)
+            }
             if (download.state == Download.STATE_FAILED && finalException != null) {
                 _events.tryEmit(finalException.message ?: "Download failed")
             }
@@ -218,6 +226,63 @@ class NexusDownloadTracker(private val context: Context) {
             }
         }
         _downloads.value = list.sortedByDescending { it.status == DownloadStatus.DOWNLOADING }
+    }
+
+    private fun exportCompletedMp4(download: Download) {
+        if (download.request.mimeType != MimeTypes.VIDEO_MP4 &&
+            StreamUrlValidator.detectFormat(download.request.uri.toString()) != StreamFormat.MP4
+        ) return
+        val treeText = appContext.getSharedPreferences("nexus_download_settings", Context.MODE_PRIVATE)
+            .getString("download_tree_uri", null) ?: return
+        val prefs = appContext.getSharedPreferences("nexus_download_exports", Context.MODE_PRIVATE)
+        if (prefs.getBoolean(download.request.id, false)) return
+        if (!exportingIds.add(download.request.id)) return
+
+        scope.launch(Dispatchers.IO) {
+            try {
+                val treeUri = Uri.parse(treeText)
+                val rootId = DocumentsContract.getTreeDocumentId(treeUri)
+                val parentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, rootId)
+                val safeName = download.request.data.takeIf { it.isNotEmpty() }
+                    ?.toString(Charsets.UTF_8)?.trim().orEmpty()
+                    .ifBlank { "NEXUS_VIDEO_${download.request.id.take(8)}" }
+                    .replace("/", "_").replace("\\", "_")
+                    .take(90)
+                    .let { if (it.endsWith(".mp4", true)) it else "$it.mp4" }
+                val target = DocumentsContract.createDocument(
+                    appContext.contentResolver, parentUri, "video/mp4", safeName
+                ) ?: throw IOException("Could not create destination file")
+                try {
+                    val source = CacheDataSource.Factory()
+                        .setCache(NexusMediaEngine.getDownloadCache(appContext))
+                        .setFlags(CacheDataSource.FLAG_BLOCK_ON_CACHE)
+                        .createDataSource()
+                    appContext.contentResolver.openOutputStream(target, "w")?.use { output ->
+                        source.open(DataSpec(download.request.uri))
+                        try {
+                            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                            while (true) {
+                                val count = source.read(buffer, 0, buffer.size)
+                                if (count == -1) break
+                                output.write(buffer, 0, count)
+                            }
+                            output.flush()
+                        } finally {
+                            source.close()
+                        }
+                    } ?: throw IOException("Could not open destination file")
+                    prefs.edit().putBoolean(download.request.id, true).apply()
+                    _events.emit("Saved to selected storage folder: $safeName")
+                } catch (error: Exception) {
+                    runCatching { DocumentsContract.deleteDocument(appContext.contentResolver, target) }
+                    throw error
+                }
+            } catch (error: Exception) {
+                _events.emit("Download completed in app storage; export failed: ${error.message ?: "unknown error"}")
+            } finally {
+                exportingIds.remove(download.request.id)
+            }
+        }
     }
 
     private fun ensureProgressPolling() {
