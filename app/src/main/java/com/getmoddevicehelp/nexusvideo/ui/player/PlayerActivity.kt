@@ -29,6 +29,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
@@ -128,7 +129,21 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            val msg = error.localizedMessage ?: "Unable to play stream"
+            val cause = generateSequence(error.cause) { it.cause }.firstOrNull()
+            val detail = when (error.errorCode) {
+                PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ->
+                    "Server rejected the URL (HTTP error). The link may require sign-in or headers."
+                PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> "Video URL was not found (404)."
+                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ->
+                    "Network connection failed or timed out."
+                PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED ->
+                    "The server response is not a supported video stream."
+                PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED ->
+                    "The HLS playlist is invalid or unavailable."
+                else -> error.localizedMessage ?: error.errorCodeName
+            }
+            val msg = "$detail [${error.errorCodeName}${cause?.let { ", ${it.javaClass.simpleName}" } ?: ""}]"
             viewModel.setError(msg)
             Snackbar.make(
                 binding.playerRoot,
@@ -253,7 +268,12 @@ class PlayerActivity : AppCompatActivity() {
         player.setPlaybackSpeed(state.playbackSpeed)
         player.repeatMode =
             if (state.isLooping) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
-        player.setMediaItem(mediaItem)
+        val typedMediaItem = when (state.format) {
+            StreamFormat.HLS_M3U8 -> mediaItem.buildUpon().setMimeType(MimeTypes.APPLICATION_M3U8).build()
+            StreamFormat.MP4 -> mediaItem.buildUpon().setMimeType(MimeTypes.VIDEO_MP4).build()
+            StreamFormat.STREAM -> mediaItem
+        }
+        player.setMediaItem(typedMediaItem)
         if (state.currentPositionMs > 0L) {
             player.seekTo(state.currentPositionMs)
         }
